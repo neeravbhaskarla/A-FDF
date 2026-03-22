@@ -1,7 +1,7 @@
 **Stripe's "Minions" system** — their internal AI agent framework that now generates over 1,300 pull requests per week autonomously. Let me break down exactly how it works and what you need to build something similar.
 
 Here's the core architecture of the Minions system:Now here's the full technology breakdown you need to build a similar framework:
-![alt text](image.png)
+![alt text](assets/high_level_image.png)
 **Core concepts from Stripe's Minions**
 
 Tasks can originate from Slack, bug reports, or feature requests. A task description is sent to a Minion, which orchestrates the work using blueprints — a combination of deterministic code and flexible agent loops — to produce the required code, tests, and documentation. The workflow concludes with a pull request submitted for human review.
@@ -13,7 +13,7 @@ Each Minion operates within an isolated virtual machine that mirrors the exact s
 ---
 
 Here's the technology stack mapped to each layer of the architecture:
-![alt text](image-1.png)
+![alt text](assets/overview_image.png)
 
 **The 3 architectural principles that make Minions work**
 
@@ -37,4 +37,4 @@ Stripe emphasizes that its experience demonstrates AI adoption works best when b
 
 
 ## Final Architecture 
-![alt text](image-2.png)
+![alt text](assets/final_arch_image.png)
