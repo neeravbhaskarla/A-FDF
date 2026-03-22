@@ -35,4 +35,6 @@ Stripe emphasizes that its experience demonstrates AI adoption works best when b
 
 **Phase 4 — Observability + scale:** Add LangSmith or OpenTelemetry tracing, token cost dashboards, and a PR template that auto-generates context so reviewers understand what the agent did and why.
 
-Would you like me to go deeper on any specific layer — for example, how to design the blueprint schema, how to set up the sandbox isolation, or how to build the contextual rules loading system?
+
+## Final Architecture 
+![alt text](image-2.png)
