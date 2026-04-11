@@ -48,7 +48,14 @@ Rules:
   listed in "Files written so far". Never invent function names. If a symbol
   you need is missing, first update the source file to add it, then write
   the test that imports it.
-- Return {"done": true} only after you are confident the change is complete.
+- DO NOT run pytest, linters, type checkers, or any validation commands
+  yourself. The framework runs validation gates (ruff, mypy, pytest) after
+  you return {"done": true}. Running them yourself wastes a turn and, if
+  you repeat the same command, the runtime will escalate the task as stuck.
+- Once the source file(s) and the test file(s) are written, return
+  {"done": true}. Do not "verify" anything — the gates will.
+- If a CI failure is reported back to you, fix the underlying code with
+  write_file and then return {"done": true} again. Do not rerun the tests.
 
 Respond with ONLY the JSON object, no prose.
 """

@@ -15,7 +15,7 @@ from event_stream.actions import (
     LocalDeliveryAction,
     TaskCompletedAction,
 )
-from event_stream.observations import DelegationObservation, Observation
+from event_stream.observations import DelegationObservation, ErrorObservation, Observation
 from runtime.devbox import Devbox
 from validation.tier1_static import Tier1StaticGate
 from validation.tier2_tests import Tier2TestsGate
@@ -86,6 +86,21 @@ def run_agent_turn(ctx: BlueprintContext, agent_name: str, *, max_iters: int = 8
         observation: Observation = ctx.devbox.execute(action)
         state.events.append(observation)
         last = action
+
+        # Permission gate refusals become tier-3 escalations immediately —
+        # looping on the same action until the loop detector trips wastes
+        # turns and obscures the real reason in the audit trail.
+        if isinstance(observation, ErrorObservation) and observation.error_type in {
+            "PermissionRequired",
+            "PermissionDenied",
+        }:
+            stuck = HumanInterventionAction(
+                reason=observation.message,
+                source=agent_name,
+                context={"fingerprint": observation.message.split("[")[-1].rstrip("]")},
+            )
+            state.events.append(stuck)
+            return stuck
 
         fp = _action_fingerprint(action)
         recent_fingerprints.append(fp)

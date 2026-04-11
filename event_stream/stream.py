@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
 from typing import Union
@@ -17,6 +17,7 @@ from event_stream.actions import Action
 from event_stream.observations import Observation
 
 Event = Union[Action, Observation]
+OnAppend = Callable[[int, Event], None]
 
 
 class EventStream:
@@ -27,11 +28,17 @@ class EventStream:
     single Task; create one per task_id.
     """
 
-    def __init__(self, task_id: str) -> None:
+    def __init__(
+        self,
+        task_id: str,
+        *,
+        on_append: OnAppend | None = None,
+    ) -> None:
         self.task_id = task_id
         self._events: list[tuple[int, Event]] = []
         self._lock = threading.Lock()
         self._next_seq = 0
+        self._on_append = on_append
 
     # ------------------------------------------------------------------ write
 
@@ -44,7 +51,16 @@ class EventStream:
             seq = self._next_seq
             self._events.append((seq, event))
             self._next_seq += 1
+        if self._on_append is not None:
+            try:
+                self._on_append(seq, event)
+            except Exception:
+                # A broken log sink must never take the task down with it.
+                pass
         return seq
+
+    def set_on_append(self, on_append: OnAppend | None) -> None:
+        self._on_append = on_append
 
     # ------------------------------------------------------------------ read
 

@@ -577,6 +577,97 @@
   .concept h3 { font-size: 17px; margin-bottom: 8px; }
   .concept p { font-size: 13.5px; color: var(--text-dim); }
 
+  /* ───── Reading path ───── */
+  .reading-path {
+    position: relative;
+    padding-left: 8px;
+  }
+  .reading-path::before {
+    content: '';
+    position: absolute;
+    left: 25px;
+    top: 30px;
+    bottom: 30px;
+    width: 2px;
+    background: linear-gradient(180deg, var(--accent), var(--accent-2));
+    opacity: 0.35;
+  }
+  .rp-step {
+    display: grid;
+    grid-template-columns: 56px 1fr;
+    gap: 18px;
+    padding: 12px 0;
+    position: relative;
+    align-items: start;
+  }
+  .rp-num {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: var(--bg-2);
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    display: grid; place-items: center;
+    font-weight: 700;
+    font-size: 13px;
+    font-family: var(--mono);
+    position: relative;
+    z-index: 1;
+    box-shadow: 0 0 0 6px var(--bg-1);
+    transition: all 0.2s ease;
+  }
+  .rp-step:hover .rp-num {
+    background: var(--accent);
+    color: white;
+    box-shadow: 0 0 0 6px var(--bg-1), 0 0 20px rgba(139, 92, 246, 0.5);
+  }
+  .rp-body {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px 22px;
+    transition: all 0.2s ease;
+  }
+  .rp-step:hover .rp-body {
+    border-color: var(--accent);
+    transform: translateX(4px);
+  }
+  .rp-path {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--accent-2);
+    margin-bottom: 5px;
+    word-break: break-word;
+  }
+  .rp-why {
+    font-size: 15px;
+    color: var(--text);
+    font-weight: 600;
+    margin-bottom: 6px;
+    letter-spacing: -0.01em;
+  }
+  .rp-learn {
+    font-size: 13px;
+    color: var(--text-dim);
+    line-height: 1.65;
+  }
+  .rp-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 5px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-right: 6px;
+    vertical-align: middle;
+  }
+  .rp-tag.spec { background: rgba(245, 158, 11, 0.15); color: var(--accent-3); }
+  .rp-tag.contract { background: var(--accent-2-soft); color: var(--accent-2); }
+  .rp-tag.agent { background: var(--accent-soft); color: var(--accent); }
+  .rp-tag.runtime { background: rgba(16, 185, 129, 0.15); color: var(--success); }
+  .rp-tag.gate { background: rgba(6, 182, 212, 0.15); color: var(--accent-2); }
+  .rp-tag.test { background: rgba(236, 72, 153, 0.15); color: var(--pink); }
+
   /* ─────────────────────── Page 2: Code Map ─────────────────────── */
   .codemap {
     display: grid;
@@ -854,7 +945,7 @@
         <g class="arch-box" transform="translate(380, 20)">
           <rect width="240" height="60" rx="12"/>
           <text x="120" y="28">gateway/  · FastAPI</text>
-          <text x="120" y="46" class="sub">POST /tasks · /events · /blueprints</text>
+          <text x="120" y="46" class="sub">POST /tasks · /events · /blueprints · /commands</text>
         </g>
 
         <!-- Orchestrator -->
@@ -919,7 +1010,7 @@
         <g class="arch-box" transform="translate(780, 470)">
           <rect width="180" height="50" rx="10"/>
           <text x="90" y="22">observability/</text>
-          <text x="90" y="38" class="sub">tracer · token counter</text>
+          <text x="90" y="38" class="sub">tracer · tokens · cost · JSONL log</text>
         </g>
 
         <!-- Connections -->
@@ -1104,7 +1195,7 @@
       <div class="section-num">06</div>
       <div class="section-head-text">
         <h2>Supporting subsystems</h2>
-        <p>Everything else that makes the agents trustworthy</p>
+        <p>Everything else that makes the agents trustworthy, observable, and operable</p>
       </div>
     </div>
     <div class="concept-grid">
@@ -1114,19 +1205,145 @@
         <p>Every task runs in an ephemeral devbox with the workspace mounted at <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">/opt/workspace</code>, no host network access, and no production credentials. Multiple devboxes run in parallel — torn down after each task.</p>
       </div>
       <div class="concept cyan">
+        <div class="icon">🔒</div>
+        <h3>Permission layer</h3>
+        <p>Every LLM-emitted <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">BashAction</code> passes a 4-step gate before it runs: hard-deny patterns, allowed-tools fingerprint list, safe-prefix allowlist, injection detection. Non-interactive — denials emit <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">HumanInterventionAction</code> instead of prompting. Implemented in <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">runtime/permissions.py</code>.</p>
+      </div>
+      <div class="concept">
         <div class="icon">⌕</div>
         <h3>Code intelligence</h3>
         <p>Tree-sitter / Python <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">ast</code> parses the repo, function-level chunker + embedder writes to a vector store. Coding agents query this instead of hallucinating file paths or imports.</p>
       </div>
-      <div class="concept">
+      <div class="concept cyan">
         <div class="icon">▤</div>
         <h3>Directory-scoped rules</h3>
         <p>Instead of stuffing every prompt with global standards, the nearest <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">.agent-rules</code> file is loaded relative to the file being edited. Payments rules differ from infra rules differ from frontend rules.</p>
       </div>
-      <div class="concept cyan">
+      <div class="concept">
         <div class="icon">⤴</div>
         <h3>Multi-agent delegation</h3>
         <p>Agents hand subtasks to specialists via <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">AgentDelegateAction</code>. Max depth 2: root → specialist → micro-agent. All delegation events appear in the same event stream.</p>
+      </div>
+      <div class="concept cyan">
+        <div class="icon">$</div>
+        <h3>USD cost tracking</h3>
+        <p>Per-task token → USD conversion using a model rate table (Opus 4.6 / Sonnet 4.6 / Haiku 4.5 / embedding). Warn-once semantics above $5.00. Query live via <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">POST /commands/cost</code>. Implemented in <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">observability/cost_calculator.py</code>.</p>
+      </div>
+      <div class="concept">
+        <div class="icon">📋</div>
+        <h3>JSONL event log</h3>
+        <p>Every append to an <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">EventStream</code> is streamed line-by-line to <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">~/.agentic/logs/&lt;task_id&gt;.jsonl</code>. Readable with any JSON-Lines tool even after a mid-run crash. Wired via the optional <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">on_append</code> callback added to EventStream.</p>
+      </div>
+      <div class="concept cyan">
+        <div class="icon">/</div>
+        <h3>Slash commands</h3>
+        <p>Client-side commands dispatched via <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">POST /commands/{name}</code>. Six built-ins: <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">/help · /cost · /resume · /doctor · /compact · /config</code>. Kinds: <em>local</em> (runs on gateway), <em>prompt</em> (pre-baked system prompt), <em>jsx</em> (portal-owned component). Defined in <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">gateway/commands.py</code>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────── Section 7: How to read the code ─────── -->
+  <section class="block">
+    <div class="section-head">
+      <div class="section-num">07</div>
+      <div class="section-head-text">
+        <h2>How to read the code</h2>
+        <p>A 10-step reading path — contract first, then agents, runtime, and finally the orchestrator that wires them together.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="reading-path">
+
+        <div class="rp-step">
+          <div class="rp-num">01</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag spec">spec</span>CLAUDE.md  +  README.md</div>
+            <div class="rp-why">Start with the spec, not the code</div>
+            <div class="rp-learn">CLAUDE.md §3 is the authoritative architecture — it will save you from reading the code with wrong assumptions. README covers quickstart, environment variables, and the known v1 limitations you should not confuse for bugs.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">02</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag contract">contract</span>event_stream/actions.py  +  event_stream/observations.py</div>
+            <div class="rp-why">Read the typed models before anything else</div>
+            <div class="rp-learn">Pure Pydantic schemas — no logic. This is the contract that every agent, gate, and runtime speaks. If you understand the Action and Observation shapes, you can predict what every other file does.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">03</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag contract">contract</span>event_stream/stream.py</div>
+            <div class="rp-why">See how the log is actually stored</div>
+            <div class="rp-learn">Append-only log with subscribe + replay. Short file. Once you see how events are appended and iterated, the rest of the system stops feeling magical.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">04</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag agent">agent</span>agent_hub/base_agent.py  +  agent_hub/state.py</div>
+            <div class="rp-why">The one-method agent abstraction</div>
+            <div class="rp-learn">Every agent implements one method: <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">step(state) → Action</code>. AgentState holds the full event history, the task, and the devbox handle. This tiny contract is what makes agents replayable.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">05</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag agent">agent</span>agent_hub/coding_agent.py</div>
+            <div class="rp-why">One real agent, end to end</div>
+            <div class="rp-learn">Pick any single agent — coding is the most instructive. You'll see it build a prompt, call the LLM client, and return a WriteFileAction. Note what it does NOT do: touch the filesystem, run commands, or call tools directly.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">06</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag runtime">runtime</span>runtime/local_devbox.py  +  runtime/permissions.py</div>
+            <div class="rp-why">Where actions execute — and what stops them</div>
+            <div class="rp-learn">LocalDevbox is the v1 implementation — subprocess on the host. Read <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">execute(action)</code> to see how each Action type maps to a side effect. Then read <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">permissions.py</code> — it's called first and can short-circuit to an ErrorObservation before anything runs.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">07</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag gate">gate</span>validation/tier1_static.py</div>
+            <div class="rp-why">What a deterministic gate looks like</div>
+            <div class="rp-learn">Pure Python, zero LLM calls. Shell out to ruff, check the exit code, return a typed observation. Read this before tier2 / tier3 — they follow the same shape. Gates are the thing that make the Minions pattern work.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">08</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag agent">orch</span>orchestrator/blueprints/bug_fix.py  +  _common.py</div>
+            <div class="rp-why">How agents and gates get wired together</div>
+            <div class="rp-learn">The canonical blueprint. A LangGraph StateGraph that alternates LLM nodes with gate nodes. Once you've read one blueprint, the others (feature_delivery, refactor, dependency_upgrade) are trivial variations.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">09</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag runtime">entry</span>gateway/task_runner.py  +  gateway/routes/tasks.py</div>
+            <div class="rp-why">The entry point — where it all starts</div>
+            <div class="rp-learn">POST /tasks → TaskRunner → blueprint graph. Reading this last (not first) is deliberate: once you understand the pieces, the wiring is obvious. Reading this first tends to confuse people because it references everything else.</div>
+          </div>
+        </div>
+
+        <div class="rp-step">
+          <div class="rp-num">10</div>
+          <div class="rp-body">
+            <div class="rp-path"><span class="rp-tag test">tests</span>tests/integration/  +  tests/unit/test_event_stream.py</div>
+            <div class="rp-why">Tests as living documentation</div>
+            <div class="rp-learn">The integration test runs the full bug_fix blueprint against a fixture repo using StubLLMClient — no API key needed. Read it to see a concrete task flow end-to-end. Unit tests pin down the contract edges you might otherwise miss.</div>
+          </div>
+        </div>
+
       </div>
     </div>
   </section>
@@ -1163,7 +1380,7 @@
 </main>
 
 <footer>
-  Faithful to <code>CLAUDE.md §3</code> · Generated visual guide ·
+  Faithful to <code>CLAUDE.md §3</code> · Vodale patterns absorbed ·
   Open <code>docs/visual_guide.html</code> in any browser
 </footer>
 
@@ -1437,7 +1654,7 @@ const REPO = [
     role: 'The contract',
     summary: 'OpenDevin-style append-only log of typed Action / Observation events. Every cross-component interaction flows through here. Replay an event stream and you replay the task exactly.',
     files: [
-      ['stream.py',       'EventStream class — append-only log with subscribe/replay support.'],
+      ['stream.py',       'EventStream class — append-only log with subscribe/replay support. Optional on_append callback streams each event to the JSONL logger without blocking.'],
       ['actions.py',      'Typed Pydantic models: BashAction, WriteFileAction, ReadFileAction, BrowseAction, IPythonAction, AgentDelegateAction, HumanInterventionAction, CreatePRAction.'],
       ['observations.py', 'Typed Pydantic models: BashObservation, FileWriteObservation, FileReadObservation, BrowserObservation, ErrorObservation, CIObservation, DelegationObservation.'],
     ]
@@ -1445,9 +1662,11 @@ const REPO = [
   {
     name: 'runtime/',
     role: 'Sandboxed execution',
-    summary: 'Devbox abstraction for executing actions in isolation. v1 ships LocalDevbox (subprocess on the host); v2 swaps in DockerDevbox behind the same ABC. Workspace mounted at /opt/workspace, no host network, no prod credentials.',
+    summary: 'Devbox abstraction for executing actions in isolation. v1 ships LocalDevbox (subprocess on the host); v2 swaps in DockerDevbox behind the same ABC. Workspace mounted at /opt/workspace, no host network, no prod credentials. Every LLM-emitted action passes through the permission gate in permissions.py before it executes.',
     files: [
       ['sandbox_manager.py', 'Devbox lifecycle: create, mount workspace, tear down. Supports parallel devboxes per task.'],
+      ['devbox.py',          'Devbox ABC — execute(action) is the single choke point all LLM-emitted actions funnel through. Calls permissions.check() before dispatch.'],
+      ['permissions.py',     'Vodale-style 4-step permission gate: hard-deny → allowed-tools fingerprint → safe-prefix allowlist → injection detection. Returns ALLOW / DENY / ESCALATE.'],
       ['local_devbox.py',    'v1 implementation — runs commands as subprocess on host. NOT safe against malicious agent output.'],
       ['bash_runtime.py',    'Executes BashAction inside a devbox, captures stdout/stderr/exit code into BashObservation.'],
       ['ipython_runtime.py', 'Executes IPythonAction (interactive Python) inside a devbox.'],
@@ -1480,13 +1699,15 @@ const REPO = [
   {
     name: 'tools/',
     role: 'Action skill layer',
-    summary: 'Helpers that agents call to construct Actions. They never execute anything themselves — they return typed Action objects that the orchestrator hands to the runtime.',
+    summary: 'Helpers that agents call to construct Actions. They never execute anything themselves — they return typed Action objects that the orchestrator hands to the runtime. registry.py provides typed metadata (ToolSpec) for every Action class so the permission gate and log renderer share a single source of truth.',
     files: [
+      ['registry.py',               'ToolSpec metadata for every Action class: is_read_only, needs_permissions, description, one-line summarizer. REGISTRY dict + spec_for(action) + list_specs().'],
       ['agent_skills/file_ops.py',  'read_file / write_file helpers — return ReadFileAction / WriteFileAction.'],
       ['agent_skills/shell_ops.py', 'Shell helpers — return BashAction with the right cwd and env.'],
       ['agent_skills/git_ops.py',   'git status / diff / branch helpers wrapped as BashActions.'],
       ['agent_skills/search_ops.py', 'search_code(query) — queries the code_intelligence vector store.'],
-      ['mcp_servers/',              'Stub MCP client registry. Real GitLab / Jira / Slack / AWS / Terraform integrations are v2.'],
+      ['mcp_servers/base.py',       'MCPClient ABC + StubMCPClient (returns NotImplementedObservation). Default for the 6 configured servers (GitLab, Jira, Slack, AWS, Kubernetes, Terraform).'],
+      ['mcp_servers/stdio_client.py', 'StdioMCPClient — fully functional stdio JSON-RPC 2.0 MCP client. Spawns a subprocess, sends initialize / tools/list / tools/call, returns typed Observations.'],
     ]
   },
   {
@@ -1510,23 +1731,27 @@ const REPO = [
   {
     name: 'gateway/',
     role: 'FastAPI surface',
-    summary: 'The HTTP entrypoint. Receives task submissions, exposes the event stream, lists available blueprints. No auth in v1 — add OAuth before exposing publicly.',
+    summary: 'The HTTP entrypoint. Receives task submissions, exposes the event stream, lists blueprints and slash commands. No auth in v1 — add OAuth before exposing publicly. app.state carries store, runner, and costs (CostCalculator) so all routes share one instance.',
     files: [
-      ['app.py',              'FastAPI app factory and middleware setup.'],
-      ['models.py',           'Pydantic request/response models for the API.'],
-      ['task_runner.py',      'Background task runner: builds EventStream + Devbox + blueprint, kicks off the graph.'],
-      ['routes/tasks.py',     'POST /tasks (submit), GET /tasks/{id} (status).'],
-      ['routes/events.py',    'GET /tasks/{id}/events — stream the per-task event log.'],
-      ['routes/blueprints.py', 'GET /blueprints — list available blueprint names.'],
+      ['app.py',                'FastAPI app factory: mounts all routers, wires app.state.store / runner / costs.'],
+      ['models.py',             'Pydantic request/response models for the API.'],
+      ['task_runner.py',        'Background task runner: builds EventStream (with JSONL logger) + Devbox + blueprint, kicks off the graph.'],
+      ['commands.py',           'Slash-command registry: SlashContext, SlashResult, SlashCommand dataclasses + REGISTRY dict. Registers /help /cost /resume /doctor /compact /config at import time.'],
+      ['routes/tasks.py',       'POST /tasks (submit), GET /tasks/{id} (status).'],
+      ['routes/events.py',      'GET /tasks/{id}/events — stream the per-task event log.'],
+      ['routes/blueprints.py',  'GET /blueprints — list available blueprint names.'],
+      ['routes/commands.py',    'GET /commands (list), POST /commands/{name} (dispatch) — builds SlashContext from app.state and calls dispatch().'],
     ]
   },
   {
     name: 'observability/',
     role: 'Tracing + metrics',
-    summary: 'Structured logging and tracing per agent step. Token usage tracked per task and per agent. LangSmith + OTel exporters when configured.',
+    summary: 'Structured logging and tracing per agent step. Token usage and USD cost tracked per task. Every event streamed to a JSONL file. LangSmith + OTel exporters when configured.',
     files: [
-      ['tracer.py',       'Structured tracer (structlog). Spans per agent.step() with task_id, agent name, action type.'],
-      ['token_counter.py', 'Per-task and per-agent token usage tracking.'],
+      ['tracer.py',           'Structured tracer (structlog). Spans per agent.step() with task_id, agent name, action type.'],
+      ['token_counter.py',    'Per-task and per-agent input/output token tracking.'],
+      ['cost_calculator.py',  'USD cost tracker: per-model rate table (Opus/Sonnet/Haiku/embedding), cost_of() helper, CostCalculator.report() with warn-once semantics above $5.'],
+      ['jsonl_logger.py',     'JsonlLogger — on_append callback that writes one envelope per line to <log_dir>/<task_id>.jsonl. Flushes on every write so a crash leaves a readable partial log.'],
     ]
   },
   {
@@ -1534,18 +1759,24 @@ const REPO = [
     role: 'Verification',
     summary: 'Unit tests run with no external services. Integration tests exercise the full bug_fix blueprint against a fixture repo using StubLLMClient — no Anthropic key required.',
     files: [
-      ['unit/test_event_stream.py',     'Stream append + replay + subscribe semantics.'],
-      ['unit/test_rules_loader.py',     'Nearest .agent-rules resolution from a leaf file.'],
-      ['unit/test_validation_tier1.py', 'tier1 gate runs ruff/mypy and emits the right observation type.'],
-      ['integration/',                  'Full blueprint runs against a fixture repo with StubLLMClient.'],
+      ['unit/test_event_stream.py',      'Stream append + replay + subscribe semantics.'],
+      ['unit/test_rules_loader.py',      'Nearest .agent-rules resolution from a leaf file.'],
+      ['unit/test_validation_tier1.py',  'tier1 gate runs ruff/mypy and emits the right observation type.'],
+      ['unit/test_permissions.py',       'Permission gate: safe list, injection detection, hard-deny, allowed-tools fingerprint, write-family inside devbox.'],
+      ['unit/test_jsonl_logger.py',      'JSONL logger writes one line per event, survives mid-run crash, global/project config roundtrip.'],
+      ['unit/test_cost_calculator.py',   'Per-model cost math, unknown model fallback, zero-token case, warn-once semantics.'],
+      ['unit/test_commands.py',          'Slash-command dispatch: /help, /cost, /resume, /doctor, /compact, /config, unknown command error.'],
+      ['unit/test_mcp_stdio_client.py',  'StdioMCPClient against a fake server subprocess: start, list_tools, call, error path, call-before-start.'],
+      ['integration/',                   'Full blueprint runs against a fixture repo with StubLLMClient.'],
     ]
   },
   {
     name: 'config/',
-    role: 'Static configuration',
-    summary: 'Configuration files loaded at startup. The model assignment lives here so swapping providers does not require code changes.',
+    role: 'Two-level configuration',
+    summary: 'Typed config loader mirroring Vodale\'s global/project split. Global config (~/.agentic/config.json) covers theme, log dir, default model, MCP servers. Project config (./.agentic/config.json) covers allowed-tools fingerprints, task context, and cumulative cost. All writes are atomic (tempfile + rename).',
     files: [
-      ['llm.yaml', 'default_model · planning_model · fast_model · embedding_model. Loaded by llm/config.py.'],
+      ['loader.py',  'GlobalConfig + ProjectConfig Pydantic models, load_global / save_global / load_project / save_project. Atomic writes via tempfile + os.replace.'],
+      ['llm.yaml',   'default_model · planning_model · fast_model · embedding_model. Loaded by llm/config.py.'],
     ]
   },
   {

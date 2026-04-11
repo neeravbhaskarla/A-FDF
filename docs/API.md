@@ -47,7 +47,9 @@ The ordered graph of LLM and deterministic steps a task flows through. v1 ships 
 ### 2.3 Event stream
 Every action an agent decides on and every observation the runtime produces is appended, in
 order, to an in-process event log keyed on `task_id`. Agents never call tools directly — they
-return typed `Action` objects that the runtime executes.
+return typed `Action` objects that the runtime executes. Each event is also streamed to a
+per-task JSONL file at `~/.agentic/logs/<task_id>.jsonl` — readable even if the process crashes
+mid-run.
 
 ### 2.4 Validation tiers
 Hard gates between the LLM steps. Tier 1 runs `ruff` + `mypy` (1 retry allowed). Tier 2 runs
@@ -64,6 +66,31 @@ Each event has `kind: "action" | "observation"`. Action names include
 `FileReadObservation`, `FileWriteObservation`, `BashObservation`, `CIObservation`,
 `DelegationObservation`, `CreatePRObservation`, `TaskAcceptedObservation`, `ErrorObservation`,
 `NotImplementedObservation`.
+
+### 2.7 Permission layer
+Before any LLM-emitted `BashAction` executes, the runtime checks it against a 4-step gate:
+(1) hard-deny patterns (`rm -rf /`, fork bombs, etc.), (2) allowed-tools fingerprint list
+(`ProjectConfig.allowed_tools`), (3) safe-prefix allowlist (read-only commands), (4) shell
+injection detection. Unapproved commands escalate via `HumanInterventionAction` instead of
+running. Add a fingerprint to `ProjectConfig.allowed_tools` and `/resume` to approve.
+
+### 2.8 Slash commands
+Client-side commands dispatched via `POST /commands/{name}`. The gateway registers six
+built-in commands: `/help`, `/cost`, `/resume`, `/doctor`, `/compact`, `/config`. Kinds:
+`local` (runs on gateway, no LLM), `prompt` (sends a system prompt to the LLM), `jsx`
+(portal-owned React component). `/cost` returns live token usage + USD total for any task.
+
+### 2.9 Two-level config
+Mirrors Vodale's global/project split. Global config lives at `~/.agentic/config.json`
+(theme, log dir, default model, MCP servers). Project config lives at `./.agentic/config.json`
+(allowed tools fingerprints, task-specific context, total cost). All writes are atomic
+(tempfile + rename). API key handling is unchanged — still `ANTHROPIC_API_KEY` env var.
+
+### 2.10 Tool registry
+`tools/registry.py` provides typed metadata (`ToolSpec`) for every Action class:
+`is_read_only`, `needs_permissions`, description, one-line summarizer for logs. The permission
+gate and log renderer consult the registry rather than special-casing Action types in multiple
+places.
 
 ---
 
@@ -82,6 +109,8 @@ Each event has `kind: "action" | "observation"`. Action names include
 | `GET`    | `/blueprints/{name}`         | A single blueprint's node list |
 | `GET`    | `/agents`                    | List agent metadata |
 | `GET`    | `/agents/{name}`             | A single agent's metadata |
+| `GET`    | `/commands`                  | List registered slash commands |
+| `POST`   | `/commands/{name}`           | Dispatch a slash command |
 | `GET`    | `/health`                    | Liveness probe |
 | `GET`    | `/health/ready`              | Readiness (tooling + API key) |
 | `GET`    | `/docs`                      | Swagger UI (auto) |
@@ -356,9 +385,84 @@ A failing run that exhausts the tier-2 retry budget replaces entries 16+ with
 
 ---
 
-## 6. Blueprints
+## 6. Slash commands
 
-### 6.1 `GET /blueprints`
+### 6.1 `GET /commands` — list available commands
+
+```bash
+curl http://localhost:8000/commands
+```
+```json
+{
+  "commands": [
+    {"name": "help",    "kind": "local", "description": "List available slash commands"},
+    {"name": "cost",    "kind": "local", "description": "Show token + USD cost for a task"},
+    {"name": "resume",  "kind": "local", "description": "Relaunch an escalated task"},
+    {"name": "doctor",  "kind": "local", "description": "Check framework health"},
+    {"name": "compact", "kind": "local", "description": "Mark event stream for summarization"},
+    {"name": "config",  "kind": "jsx",   "description": "Open the portal config editor"}
+  ]
+}
+```
+
+### 6.2 `POST /commands/{name}` — dispatch a command
+
+**Request body:**
+```json
+{"task_id": "task_9c3a1f2b5e77", "args": {}}
+```
+
+`task_id` is required for `/cost`, `/resume`, and `/compact`. Optional for `/help` and `/doctor`.
+
+**curl — cost report:**
+```bash
+curl -X POST http://localhost:8000/commands/cost \
+  -H "Content-Type: application/json" \
+  -d '{"task_id": "task_9c3a1f2b5e77"}'
+```
+```json
+{
+  "ok": true,
+  "kind": "local",
+  "data": {
+    "task_id": "task_9c3a1f2b5e77",
+    "model": "claude-sonnet-4-6",
+    "usage": {"input_tokens": 18420, "output_tokens": 4133},
+    "usd": 0.1178,
+    "warning": null
+  },
+  "message": null
+}
+```
+
+**curl — health check:**
+```bash
+curl -X POST http://localhost:8000/commands/doctor -d '{}'
+```
+
+**curl — resume escalated task:**
+```bash
+curl -X POST http://localhost:8000/commands/resume \
+  -H "Content-Type: application/json" \
+  -d '{"task_id": "task_9c3a1f2b5e77"}'
+```
+
+**Command reference:**
+
+| Name | Requires `task_id` | Description |
+|---|---|---|
+| `help`    | no  | Lists all registered commands with kind + description |
+| `cost`    | yes | Returns model, input/output token counts, USD total, and a cost warning if above $5 |
+| `resume`  | yes | Validates task is `escalated`, clears error, relaunches background thread |
+| `doctor`  | no  | Reports Python version, `ruff`/`mypy`/`pytest`/`git` availability, global config path |
+| `compact` | yes | Posts a `HumanInterventionAction(tier=0)` marker; the next agent turn summarizes the event stream |
+| `config`  | no  | JSX command — gateway returns `kind: "jsx"` and the portal renders its config editor component |
+
+---
+
+## 7. Blueprints
+
+### 7.1 `GET /blueprints`
 ```bash
 curl http://localhost:8000/blueprints
 ```
@@ -377,16 +481,16 @@ curl http://localhost:8000/blueprints
 }
 ```
 
-### 6.2 `GET /blueprints/{name}`
+### 7.2 `GET /blueprints/{name}`
 ```bash
 curl http://localhost:8000/blueprints/bug_fix
 ```
 
 ---
 
-## 7. Agents
+## 8. Agents
 
-### 7.1 `GET /agents`
+### 8.1 `GET /agents`
 ```bash
 curl http://localhost:8000/agents
 ```
@@ -402,22 +506,22 @@ curl http://localhost:8000/agents
 }
 ```
 
-### 7.2 `GET /agents/{name}`
+### 8.2 `GET /agents/{name}`
 ```bash
 curl http://localhost:8000/agents/coding_agent
 ```
 
 ---
 
-## 8. Health and readiness
+## 9. Health and readiness
 
-### 8.1 `GET /health`
+### 9.1 `GET /health`
 ```bash
 curl http://localhost:8000/health
 # {"status":"ok"}
 ```
 
-### 8.2 `GET /health/ready`
+### 9.2 `GET /health/ready`
 Verifies that the validation toolchain is installed and that an Anthropic API key is set.
 Returns `"ready"` if all checks pass, `"degraded"` otherwise. This endpoint never returns a
 non-2xx HTTP status — inspect `checks` to decide.
@@ -447,7 +551,7 @@ curl http://localhost:8000/health/ready
 
 ---
 
-## 9. Error codes
+## 10. Error codes
 
 | Code | When |
 |---|---|
@@ -465,7 +569,7 @@ FastAPI wraps validation errors in its standard shape:
 
 ---
 
-## 10. End-to-end example
+## 11. End-to-end example
 
 Submit a task, poll for completion, print the final event trace, and collect the PR URL.
 
@@ -541,7 +645,7 @@ PR: https://example.invalid/pull/4711 on branch agentic/task_9c3a1f2b5e77
 
 ---
 
-## 11. Notes on v1 stubs
+## 12. Notes on v1 stubs
 
 The following surfaces are intentionally stubbed in v1 — the endpoints still work, but the
 values you see are deterministic placeholders. Upgrading each is a drop-in behind its
@@ -553,9 +657,17 @@ existing abstraction (nothing in this doc changes).
   behind the `Devbox` ABC.
 - **Vector store** is in-memory cosine similarity with a hash-bucket embedder. Real embeddings
   can be toggled with `EMBEDDING_PROVIDER=anthropic|openai`; Qdrant backend is a v2 add-on.
-- **MCP servers** return `NotImplementedObservation`.
+- **MCP servers** — `StubMCPClient` is still the default for the six configured servers
+  (GitLab, Jira, Slack, AWS, Kubernetes, Terraform). `StdioMCPClient` in
+  `tools/mcp_servers/stdio_client.py` is a fully functional stdio JSON-RPC 2.0 client; wire
+  it up in `get_mcp_client()` by passing an `MCPServerConfig(transport="stdio", ...)`.
 - **Observability** writes to stdout unless `LANGSMITH_API_KEY` or `OTEL_EXPORTER_OTLP_ENDPOINT`
   is set.
+- **Cost tracking** is live (not stubbed) — `GET /commands/cost` reports real per-task USD
+  totals using the rate table in `observability/cost_calculator.py`. A warning is emitted once
+  when a task crosses the $5.00 threshold.
+- **JSONL event log** is live — every append to the event stream is streamed to
+  `~/.agentic/logs/<task_id>.jsonl`. Readable with any JSON-Lines tool even after a crash.
 
 See `CLAUDE.md §3` for the target architecture and the open-source projects each module draws
-from (OpenDevin, Stripe Minions).
+from (OpenDevin, Stripe Minions, Vodale).

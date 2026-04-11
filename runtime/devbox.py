@@ -33,6 +33,10 @@ class Devbox(ABC):
     """Ephemeral isolated workspace."""
 
     workspace_path: str
+    #: Tool fingerprints a human has already approved for this devbox session.
+    #: Populated from ProjectConfig.allowed_tools at task launch time and
+    #: consulted by ``runtime.permissions.check`` before each action runs.
+    allowed_tools: frozenset[str] = frozenset()
 
     @abstractmethod
     def read_file(self, action: ReadFileAction) -> FileReadObservation:
@@ -70,7 +74,35 @@ class Devbox(ABC):
     # ------------------------------------------------------------------ generic
 
     def execute(self, action: Action) -> Observation:
-        """Dispatch an Action to the right handler and return its Observation."""
+        """Dispatch an Action to the right handler and return its Observation.
+
+        Every action passes through ``runtime.permissions.check`` first. A
+        DENY short-circuits to an ``ErrorObservation`` (hard-deny patterns,
+        e.g. ``rm -rf /``). An ESCALATE returns an ``ErrorObservation`` with
+        ``retryable=True`` so the blueprint's escalation path surfaces it as
+        a ``HumanInterventionAction`` rather than silently running.
+        """
+        from runtime.permissions import Decision  # local to avoid cycle
+        from runtime.permissions import check as _check
+
+        result = _check(action, allowed_tools=self.allowed_tools)
+        if result.decision is Decision.DENY:
+            return ErrorObservation(
+                message=f"permission denied: {result.reason} [{result.fingerprint}]",
+                error_type="PermissionDenied",
+                retryable=False,
+            )
+        if result.decision is Decision.ESCALATE:
+            return ErrorObservation(
+                message=(
+                    f"permission required for {result.fingerprint}: "
+                    f"{result.reason}. Add this fingerprint to "
+                    f"ProjectConfig.allowed_tools and resume the task."
+                ),
+                error_type="PermissionRequired",
+                retryable=True,
+            )
+
         try:
             if isinstance(action, ReadFileAction):
                 return self.read_file(action)

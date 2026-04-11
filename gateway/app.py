@@ -12,8 +12,9 @@ from fastapi.middleware.cors import CORSMiddleware
 
 load_dotenv()
 
-from gateway.routes import agents, blueprints, events, health, tasks  # noqa: E402
+from gateway.routes import agents, blueprints, commands, events, health, tasks  # noqa: E402
 from gateway.task_runner import TaskRunner, TaskStore  # noqa: E402
+from observability.cost_calculator import CostCalculator  # noqa: E402
 
 
 def create_app() -> FastAPI:
@@ -37,12 +38,14 @@ def create_app() -> FastAPI:
 
     app.state.store = TaskStore()
     app.state.runner = TaskRunner(app.state.store)
+    app.state.costs = CostCalculator(app.state.runner.token_counter())
 
     app.include_router(tasks.router)
     app.include_router(events.router)
     app.include_router(blueprints.router)
     app.include_router(agents.router)
     app.include_router(health.router)
+    app.include_router(commands.router)
 
     return app
 

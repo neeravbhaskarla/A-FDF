@@ -10,7 +10,7 @@ import threading
 import traceback
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from agent_hub.base_agent import BaseAgent
@@ -20,6 +20,7 @@ from agent_hub.coding_agent import CodingAgent
 from agent_hub.planning_agent import PlanningAgent
 from agent_hub.review_agent import ReviewAgent
 from agent_hub.state import AgentState, TaskMetadata
+from config.loader import GlobalConfig, load_global
 from event_stream.actions import (
     HumanInterventionAction,
     TaskCompletedAction,
@@ -33,6 +34,7 @@ from event_stream.observations import (
 from event_stream.stream import EventStream
 from gateway.models import BlueprintName, TaskStatusName
 from llm.client import AnthropicClient, LLMClient, StubLLMClient
+from observability.jsonl_logger import JsonlLogger
 from observability.token_counter import TokenCounter
 from observability.tracer import get_tracer
 from orchestrator import get_blueprint
@@ -41,7 +43,7 @@ from runtime.sandbox_manager import SandboxManager
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @dataclass
@@ -71,9 +73,11 @@ class TaskRecord:
 class TaskStore:
     """Thread-safe in-memory store keyed on task_id."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, global_config: GlobalConfig | None = None) -> None:
         self._tasks: dict[str, TaskRecord] = {}
         self._lock = threading.Lock()
+        self._global_config = global_config or load_global()
+        self._loggers: dict[str, JsonlLogger] = {}
 
     def create(
         self,
@@ -85,6 +89,8 @@ class TaskStore:
         metadata: dict[str, Any],
     ) -> TaskRecord:
         task_id = "task_" + uuid.uuid4().hex[:12]
+        logger = JsonlLogger(task_id, self._global_config.resolved_log_dir())
+        self._loggers[task_id] = logger
         record = TaskRecord(
             task_id=task_id,
             description=description,
@@ -92,7 +98,7 @@ class TaskStore:
             repo_path=repo_path,
             branch=branch,
             metadata=dict(metadata),
-            events=EventStream(task_id=task_id),
+            events=EventStream(task_id=task_id, on_append=logger.on_append),
         )
         record.events.append(
             TaskCreatedAction(
@@ -128,6 +134,12 @@ class TaskStore:
                 return
             for k, v in fields.items():
                 setattr(rec, k, v)
+
+    def close_logger(self, task_id: str) -> None:
+        """Flush and close the JSONL logger for a finished task."""
+        logger = self._loggers.pop(task_id, None)
+        if logger is not None:
+            logger.close()
 
 
 class TaskRunner:
@@ -198,6 +210,8 @@ class TaskRunner:
                 error=f"{type(e).__name__}: {e}\n{traceback.format_exc()}",
                 completed_at=_utcnow(),
             )
+        finally:
+            self.store.close_logger(task_id)
 
     # -------------------------------------------------------------- helpers
 
@@ -231,10 +245,14 @@ class TaskRunner:
 
         delivered = pr_url or local_path
 
-        if escalated_reason:
-            status: TaskStatusName = "escalated"
-        elif delivered:
-            status = "completed"
+        # Mid-run HumanInterventionActions (e.g. from the loop detector in
+        # run_agent_turn) signal "this node is stuck" rather than a task-level
+        # escalation. If the blueprint subsequently got through validation and
+        # produced a real delivery, the task actually succeeded — so clear the
+        # stale escalation reason and report completed.
+        if delivered:
+            status: TaskStatusName = "completed"
+            escalated_reason = None
             state.events.append(
                 TaskCompletedAction(
                     task_id=record.task_id,
@@ -243,6 +261,8 @@ class TaskRunner:
                     source="orchestrator",
                 )
             )
+        elif escalated_reason:
+            status = "escalated"
         else:
             status = "failed"
 

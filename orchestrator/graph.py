@@ -17,9 +17,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
-NodeFn = Callable[[Any], Optional[str]]
+NodeFn = Callable[[Any], str | None]
 END = "__END__"
 
 
