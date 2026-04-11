@@ -17,9 +17,9 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
-NodeFn = Callable[[Any], str | None]
+NodeFn = Callable[[Any], Optional[str]]
 END = "__END__"
 
 
@@ -36,7 +36,7 @@ class StateGraph:
     nodes: dict[str, NodeFn] = field(default_factory=dict)
     edges: dict[str, str] = field(default_factory=dict)
     conditional_edges: dict[str, _ConditionalEdges] = field(default_factory=dict)
-    entry: str | None = None
+    entry: Optional[str] = None
 
     # ------------------------------------------------------------------ build
 
@@ -100,7 +100,7 @@ class CompiledGraph:
             current = self._next(current, branch)
         return last
 
-    def _next(self, src: str, branch: str | None) -> str | None:
+    def _next(self, src: str, branch: Optional[str]) -> Optional[str]:
         if src in self._g.edges:
             return self._g.edges[src]
         if src in self._g.conditional_edges:

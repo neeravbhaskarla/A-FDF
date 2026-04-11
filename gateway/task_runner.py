@@ -10,8 +10,8 @@ import threading
 import traceback
 import uuid
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from typing import Any
+from datetime import datetime, timezone
+from typing import Any, Optional
 
 from agent_hub.base_agent import BaseAgent
 from agent_hub.browser_agent import BrowserAgent
@@ -43,7 +43,7 @@ from runtime.sandbox_manager import SandboxManager
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC)
+    return datetime.now(timezone.utc)
 
 
 @dataclass
@@ -57,23 +57,23 @@ class TaskRecord:
     events: EventStream
 
     status: TaskStatusName = "pending"
-    current_node: str | None = None
-    started_at: datetime | None = None
-    completed_at: datetime | None = None
-    pr_url: str | None = None
-    pr_branch: str | None = None
+    current_node: Optional[str] = None
+    started_at: Optional[datetime] = None
+    completed_at: Optional[datetime] = None
+    pr_url: Optional[str] = None
+    pr_branch: Optional[str] = None
     pr_draft: bool = False
     delivery_mode: str = "pr"
-    local_delivery_path: str | None = None
-    escalation_reason: str | None = None
-    error: str | None = None
+    local_delivery_path: Optional[str] = None
+    escalation_reason: Optional[str] = None
+    error: Optional[str] = None
     created_at: datetime = field(default_factory=_utcnow)
 
 
 class TaskStore:
     """Thread-safe in-memory store keyed on task_id."""
 
-    def __init__(self, *, global_config: GlobalConfig | None = None) -> None:
+    def __init__(self, *, global_config: Optional[GlobalConfig] = None) -> None:
         self._tasks: dict[str, TaskRecord] = {}
         self._lock = threading.Lock()
         self._global_config = global_config or load_global()
@@ -115,11 +115,11 @@ class TaskStore:
             self._tasks[task_id] = record
         return record
 
-    def get(self, task_id: str) -> TaskRecord | None:
+    def get(self, task_id: str) -> Optional[TaskRecord]:
         with self._lock:
             return self._tasks.get(task_id)
 
-    def list(self, status: TaskStatusName | None = None) -> list[TaskRecord]:
+    def list(self, status: Optional[TaskStatusName] = None) -> list[TaskRecord]:
         with self._lock:
             records = list(self._tasks.values())
         if status:
@@ -149,9 +149,9 @@ class TaskRunner:
         self,
         store: TaskStore,
         *,
-        llm_client: LLMClient | None = None,
-        sandbox_manager: SandboxManager | None = None,
-        token_counter: TokenCounter | None = None,
+        llm_client: Optional[LLMClient] = None,
+        sandbox_manager: Optional[SandboxManager] = None,
+        token_counter: Optional[TokenCounter] = None,
     ) -> None:
         self.store = store
         self._llm = llm_client or _default_llm_client()
@@ -227,11 +227,11 @@ class TaskRunner:
     def _finalize(self, record: TaskRecord, state: AgentState) -> None:
         # Inspect the final event stream to determine outcome.
         events = state.events.events()
-        pr_url: str | None = None
-        pr_branch: str | None = None
+        pr_url: Optional[str] = None
+        pr_branch: Optional[str] = None
         pr_draft = False
-        local_path: str | None = None
-        escalated_reason: str | None = None
+        local_path: Optional[str] = None
+        escalated_reason: Optional[str] = None
 
         for evt in reversed(events):
             if isinstance(evt, CreatePRObservation) and pr_url is None:

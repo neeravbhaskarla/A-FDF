@@ -11,7 +11,7 @@ from __future__ import annotations
 import os
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Optional
 
 
 @dataclass
@@ -26,7 +26,7 @@ class LLMResponse:
     input_tokens: int = 0
     output_tokens: int = 0
     raw: Any = None
-    stop_reason: str | None = None
+    stop_reason: Optional[str] = None
     extra: dict[str, Any] = field(default_factory=dict)
 
 
@@ -39,7 +39,7 @@ class LLMClient(ABC):
         messages: list[LLMMessage],
         max_tokens: int = 4096,
         temperature: float = 0.2,
-        system: str | None = None,
+        system: Optional[str] = None,
     ) -> LLMResponse:
         raise NotImplementedError
 
@@ -49,7 +49,7 @@ class LLMClient(ABC):
 class AnthropicClient(LLMClient):
     """Thin wrapper around the anthropic SDK."""
 
-    def __init__(self, api_key: str | None = None) -> None:
+    def __init__(self, api_key: Optional[str] = None) -> None:
         try:
             import anthropic  # type: ignore
         except ImportError as e:  # pragma: no cover - import-time failure
@@ -72,7 +72,7 @@ class AnthropicClient(LLMClient):
         messages: list[LLMMessage],
         max_tokens: int = 4096,
         temperature: float = 0.2,
-        system: str | None = None,
+        system: Optional[str] = None,
     ) -> LLMResponse:
         sdk_messages = [{"role": m.role, "content": m.content} for m in messages if m.role != "system"]
         if system is None:
@@ -111,7 +111,7 @@ class StubLLMClient(LLMClient):
     The default response is a harmless echo so that agents degrade gracefully.
     """
 
-    def __init__(self, responses: dict[str, str] | None = None) -> None:
+    def __init__(self, responses: Optional[dict[str, str]] = None) -> None:
         self._responses: dict[str, str] = dict(responses or {})
         self.call_log: list[dict[str, Any]] = []
 
@@ -125,7 +125,7 @@ class StubLLMClient(LLMClient):
         messages: list[LLMMessage],
         max_tokens: int = 4096,
         temperature: float = 0.2,
-        system: str | None = None,
+        system: Optional[str] = None,
     ) -> LLMResponse:
         self.call_log.append(
             {"model": model, "messages": [m.__dict__ for m in messages], "system": system}

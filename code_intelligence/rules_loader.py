@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Union
 
 
 @dataclass
@@ -20,10 +21,10 @@ class AgentRules:
 class RulesLoader:
     FILE_NAME = ".agent-rules"
 
-    def __init__(self, workspace_root: str | Path) -> None:
+    def __init__(self, workspace_root: Union[str, Path]) -> None:
         self.workspace_root = Path(workspace_root).resolve()
 
-    def load_for(self, file_path: str | Path) -> AgentRules:
+    def load_for(self, file_path: Union[str, Path]) -> AgentRules:
         """Find .agent-rules files walking from file_path up to workspace_root."""
         target = Path(file_path)
         if not target.is_absolute():

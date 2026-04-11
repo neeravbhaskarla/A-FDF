@@ -11,7 +11,7 @@ import threading
 from collections.abc import Callable, Iterator
 from datetime import datetime
 from pathlib import Path
-from typing import Union
+from typing import Union, Optional
 
 from event_stream.actions import Action
 from event_stream.observations import Observation
@@ -32,7 +32,7 @@ class EventStream:
         self,
         task_id: str,
         *,
-        on_append: OnAppend | None = None,
+        on_append: Optional[OnAppend] = None,
     ) -> None:
         self.task_id = task_id
         self._events: list[tuple[int, Event]] = []
@@ -59,7 +59,7 @@ class EventStream:
                 pass
         return seq
 
-    def set_on_append(self, on_append: OnAppend | None) -> None:
+    def set_on_append(self, on_append: Optional[OnAppend]) -> None:
         self._on_append = on_append
 
     # ------------------------------------------------------------------ read
@@ -82,7 +82,7 @@ class EventStream:
             snapshot = [(s, e) for s, e in self._events if s >= seq]
         yield from snapshot
 
-    def last(self) -> Event | None:
+    def last(self) -> Optional[Event]:
         with self._lock:
             return self._events[-1][1] if self._events else None
 
@@ -104,7 +104,7 @@ class EventStream:
             )
         return out
 
-    def persist_jsonl(self, path: str | Path) -> None:
+    def persist_jsonl(self, path: Union[str, Path]) -> None:
         p = Path(path)
         p.parent.mkdir(parents=True, exist_ok=True)
         with p.open("w", encoding="utf-8") as f:

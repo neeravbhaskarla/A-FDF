@@ -7,7 +7,7 @@ runtime to pause (not destroy) the devbox so an engineer can inspect it.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Optional
 
 from event_stream.actions import HumanInterventionAction
 from runtime.devbox import Devbox
@@ -24,8 +24,8 @@ class Tier3EscalationGate:
         self,
         *,
         reason: str,
-        context: dict[str, Any] | None = None,
-        devbox: Devbox | None = None,
+        context: Optional[dict[str, Any]] = None,
+        devbox: Optional[Devbox] = None,
     ) -> EscalationOutcome:
         action = HumanInterventionAction(
             reason=reason,

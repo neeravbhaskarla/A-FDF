@@ -15,6 +15,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from threading import Lock
+from typing import Optional
 
 from observability.token_counter import TokenCounter, TokenUsage
 
@@ -49,7 +50,7 @@ class CostReport:
     usage: TokenUsage
     model: str
     usd: float
-    warning: str | None = None
+    warning: Optional[str] = None
 
 
 @dataclass
@@ -79,7 +80,7 @@ class CostCalculator:
             input_tokens=usage.input_tokens,
             output_tokens=usage.output_tokens,
         )
-        warning: str | None = None
+        warning: Optional[str] = None
         if usd >= WARN_THRESHOLD_USD and not meta.warned:
             warning = (
                 f"task {task_id} crossed the ${WARN_THRESHOLD_USD:.2f} "

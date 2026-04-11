@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Union
 
 import yaml  # type: ignore[import-untyped]
 
@@ -25,7 +25,7 @@ class LLMConfig:
         return self.agents.get(agent_name, self.default_model)
 
 
-def load_llm_config(path: str | Path | None = None) -> LLMConfig:
+def load_llm_config(path: Union[str, Path, None] = None) -> LLMConfig:
     path = Path(path or os.environ.get("LLM_CONFIG_PATH") or _default_config_path())
     if not path.exists():
         return LLMConfig()

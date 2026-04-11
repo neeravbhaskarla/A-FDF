@@ -7,7 +7,7 @@ are portal-owned — this endpoint just advertises them.
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
 from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field
@@ -18,7 +18,7 @@ router = APIRouter(tags=["commands"])
 
 
 class CommandRequest(BaseModel):
-    task_id: str | None = None
+    task_id: Optional[str] = None
     args: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -26,7 +26,7 @@ class CommandResponse(BaseModel):
     ok: bool
     kind: str
     data: dict[str, Any] = Field(default_factory=dict)
-    message: str | None = None
+    message: Optional[str] = None
 
     @classmethod
     def from_result(cls, result: SlashResult) -> CommandResponse:

@@ -158,15 +158,38 @@ class LocalDevbox(Devbox):
 
     # ------------------------------------------------------------------ local delivery
 
-    _DELIVERY_SKIP_DIRS = frozenset({".git", ".agentic_pr", "__pycache__", "node_modules", ".venv"})
+    _DELIVERY_SKIP_DIRS = frozenset(
+        {
+            ".git",
+            ".agentic_pr",
+            "__pycache__",
+            "node_modules",
+            ".venv",
+            ".pytest_cache",
+            ".ruff_cache",
+            ".mypy_cache",
+            ".cache",
+            ".tox",
+            ".nox",
+            ".eggs",
+            "dist",
+            "build",
+            ".ipynb_checkpoints",
+            ".next",
+            ".vscode",
+            ".idea",
+        }
+    )
+
+    _DELIVERY_SKIP_FILE_NAMES = frozenset({".DS_Store"})
 
     def deliver_local(self, action: LocalDeliveryAction) -> LocalDeliveryObservation:
         """Copy the workspace tree to ``action.destination`` on the host.
 
-        Skips VCS/cache directories. Refuses to overwrite a non-empty
-        destination unless ``action.overwrite=True``. Writes a ``MANIFEST.md``
-        with the review agent's title/body so the delivered folder is
-        self-describing.
+        Skips common VCS/build/cache directories and obvious editor temp files.
+        Refuses to overwrite a non-empty destination unless ``action.overwrite=True``.
+        Writes a comprehensive ``MANIFEST.md`` with the review agent's title/body
+        and instructions for how to use the delivered folder.
         """
         dest = Path(action.destination).expanduser().resolve()
         if dest.exists() and any(dest.iterdir()) and not action.overwrite:
@@ -178,9 +201,26 @@ class LocalDevbox(Devbox):
         workspace = Path(self.workspace_path).resolve()
         files_copied: list[str] = []
         bytes_copied = 0
+
+        def should_skip(rel: Path, src: Path) -> bool:
+            # Skip obvious directory names.
+            for part in rel.parts:
+                if part in self._DELIVERY_SKIP_DIRS:
+                    return True
+                # Skip directories that end with _cache or -cache
+                if part.endswith("_cache") or part.endswith("-cache"):
+                    return True
+            # Skip common unwanted files
+            if src.is_file():
+                if src.name in self._DELIVERY_SKIP_FILE_NAMES:
+                    return True
+                if src.suffix in {".pyc", ".pyo", ".swp", ".tmp"}:
+                    return True
+            return False
+
         for src in workspace.rglob("*"):
             rel = src.relative_to(workspace)
-            if any(part in self._DELIVERY_SKIP_DIRS for part in rel.parts):
+            if should_skip(rel, src):
                 continue
             target = dest / rel
             if src.is_dir():
@@ -189,12 +229,46 @@ class LocalDevbox(Devbox):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, target)
             files_copied.append(str(rel))
-            bytes_copied += target.stat().st_size
+            try:
+                bytes_copied += target.stat().st_size
+            except OSError:
+                # Non-critical: continue if stat fails for some reason.
+                pass
 
         manifest = dest / "MANIFEST.md"
-        manifest.write_text(
-            f"# {action.title}\n\n{action.body}\n", encoding="utf-8"
-        )
+        manifest_contents = [f"# {action.title}", "", action.body or "", ""]
+        manifest_contents.extend([
+            "## How to use this delivery",
+            "",
+            "1. Inspect the delivered files to understand the change.",
+            "2. For Python projects: create a virtualenv and install deps:\n   ``python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt``",
+            "3. Run tests (if present): ``pytest -q``",
+            "4. Run the main script if applicable, e.g. ``python random_number_generator.py``",
+            "5. If integrating into a repository, review the files and commit as needed.",
+            "",
+            "## Excluded files and directories",
+            "",
+            "The delivery intentionally excludes common cache/build directories and editor temp files to keep the export clean:",
+            "",
+            "- .pytest_cache, .mypy_cache, .ruff_cache, .cache, __pycache__, .ipynb_checkpoints",
+            "- dist, build, .eggs, .tox, .nox, node_modules",
+            "- .DS_Store and common temp file suffixes (.pyc, .pyo, .swp, .tmp)",
+            "",
+            "## Files included",
+            "",
+        ])
+
+        # Add a concise listing (full list appended). Keep listing reasonably sized.
+        max_list = 1000
+        for i, f in enumerate(files_copied):
+            if i >= max_list:
+                manifest_contents.append(f"- (and {len(files_copied)-max_list} more files)")
+                break
+            manifest_contents.append(f"- {f}")
+
+        manifest_contents.extend(["", f"Total files: {len(files_copied)}", f"Total bytes: {bytes_copied}"])
+        manifest.write_text("\n".join(manifest_contents), encoding="utf-8")
+
         return LocalDeliveryObservation(
             destination=str(dest),
             files_copied=files_copied,

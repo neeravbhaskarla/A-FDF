@@ -3,14 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
-from typing import Any
+from datetime import datetime, timezone
+from typing import Any, Optional
 
 from event_stream.stream import EventStream
 
 
 def _utcnow() -> datetime:
-    return datetime.now(UTC)
+    return datetime.now(timezone.utc)
 
 
 @dataclass
@@ -20,8 +20,8 @@ class TaskMetadata:
     blueprint: str
     repo_path: str                 # path on the host (cloned into the devbox)
     branch: str = "main"
-    workspace_path: str | None = None   # devbox-scoped path (set by SandboxManager)
-    ticket_id: str | None = None
+    workspace_path: Optional[str] = None   # devbox-scoped path (set by SandboxManager)
+    ticket_id: Optional[str] = None
     priority: str = "normal"
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -56,7 +56,7 @@ class AgentState:
     task: str
     metadata: TaskMetadata
     events: EventStream
-    current_node: str | None = None
+    current_node: Optional[str] = None
     retries: RetryCounters = field(default_factory=RetryCounters)
     scratch: dict[str, Any] = field(default_factory=dict)
     started_at: datetime = field(default_factory=_utcnow)

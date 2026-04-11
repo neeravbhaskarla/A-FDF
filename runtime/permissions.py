@@ -25,7 +25,21 @@ import re
 import shlex
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import StrEnum
+from enum import Enum
+
+try:
+    # Python 3.11+ provides StrEnum in the stdlib.
+    from enum import StrEnum
+except Exception:
+    # Fallback for older Python versions (3.9/3.10): implement a simple
+    # StrEnum mixin so code can use the same API without requiring Python 3.11.
+    class StrEnum(str, Enum):
+        """Backport of StrEnum for Python < 3.11.
+
+        This behaves like an enum whose values are strings. It's intentionally
+        minimal — only the inheritance is required by consumers in this repo.
+        """
+        pass
 
 from event_stream.actions import (
     Action,
