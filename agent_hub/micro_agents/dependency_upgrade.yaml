@@ -1,0 +1,45 @@
+# Example micro-agent (CLAUDE.md §3.3).
+#
+# Micro-agents are YAML-configured lightweight specialists. They do NOT
+# participate in the planning/coding loop — they are direct recipes for
+# very narrow, well-scoped tasks.
+#
+# The dependency_upgrade blueprint invokes this recipe without any LLM
+# planning call.
+
+name: dependency_upgrade
+description: >
+  Bump a single pinned dependency in requirements.txt or pyproject.toml and
+  run the test suite. No LLM planning.
+
+model: claude-haiku-4-5-20251001  # used only if template needs rendering
+
+inputs:
+  - name: package
+    description: Package name to upgrade
+    required: true
+  - name: target_version
+    description: Pinned target version (e.g. "1.2.3")
+    required: true
+
+steps:
+  - name: read_requirements
+    action: read_file
+    path: requirements.txt
+
+  - name: replace_pin
+    action: write_file
+    path: requirements.txt
+    strategy: regex_replace
+    pattern: "^{package}[=<>!~].*$"
+    replacement: "{package}=={target_version}"
+
+  - name: install
+    action: bash
+    command: "pip install -r requirements.txt"
+    timeout: 120
+
+  - name: tests
+    action: bash
+    command: "python -m pytest -x -q"
+    timeout: 120

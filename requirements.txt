@@ -1,0 +1,36 @@
+# Core
+anthropic>=0.40.0
+pydantic>=2.6.0
+pydantic-settings>=2.2.0
+pyyaml>=6.0
+python-dotenv>=1.0.0
+
+# Orchestrator
+langgraph>=0.2.0
+langchain-core>=0.3.0
+
+# Gateway
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0
+python-multipart>=0.0.9
+
+# Validation toolchain (shelled out by tier 1/2 gates)
+ruff>=0.4.0
+mypy>=1.10.0
+pytest>=8.0.0
+
+# Observability
+structlog>=24.1.0
+
+# Dev / test
+pytest-asyncio>=0.23.0
+httpx>=0.27.0
+
+# --- Deferred v2 extras (install manually if needed) ---
+# qdrant-client>=1.9.0
+# tree-sitter>=0.22.0
+# tree-sitter-python>=0.21.0
+# docker>=7.0.0
+# langsmith>=0.1.0
+# opentelemetry-api>=1.24.0
+# opentelemetry-sdk>=1.24.0

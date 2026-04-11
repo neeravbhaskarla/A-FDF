@@ -1,0 +1,33 @@
+# MCP server placeholders (CLAUDE.md §6).
+# All configs are stubs in v1 — no real calls are made. The YAML captures
+# the expected surface so v2 can wire real clients.
+
+gitlab_mcp:
+  description: "Branches, PRs, labels, reviewers"
+  endpoint: "https://gitlab.example.com/api/v4"
+  auth: "token:GITLAB_TOKEN"
+
+jira_mcp:
+  description: "Ticket status, comments, PR linking"
+  endpoint: "https://jira.example.com/rest/api/3"
+  auth: "basic:JIRA_USER:JIRA_TOKEN"
+
+slack_mcp:
+  description: "Escalation notifications, PR summaries"
+  endpoint: "https://slack.com/api"
+  auth: "bot_token:SLACK_BOT_TOKEN"
+
+aws_mcp:
+  description: "Query CloudWatch for error context"
+  endpoint: "aws-sdk"
+  auth: "iam_role:agentic-reader"
+
+kubernetes_mcp:
+  description: "Pod health, deployment status"
+  endpoint: "kubeconfig"
+  auth: "serviceaccount:agentic"
+
+terraform_mcp:
+  description: "Infra changes (never direct cloud API calls)"
+  endpoint: "terraform-cloud"
+  auth: "token:TFC_TOKEN"

@@ -1,0 +1,25 @@
+# LLM configuration (see CLAUDE.md §7)
+#
+# Models are overridden per-agent. The `default_model` field is used when
+# an agent does not declare its own model.
+
+default_model:    claude-sonnet-4-6           # coding + review agents
+planning_model:   claude-opus-4-6             # planning agent (higher reasoning)
+fast_model:       claude-haiku-4-5-20251001   # micro-agents + simple lookups
+embedding_model:  text-embedding-3-large      # used only if EMBEDDING_PROVIDER=openai
+
+# Per-agent overrides. If unset, falls back to default_model.
+agents:
+  planning_agent:  claude-opus-4-6
+  coding_agent:    claude-sonnet-4-6
+  review_agent:    claude-sonnet-4-6
+  codeact_agent:   claude-sonnet-4-6
+  browser_agent:   claude-sonnet-4-6
+
+# Generation settings.
+temperature: 0.2
+max_tokens: 4096
+
+# Event-stream summarization kicks in at this fraction of the context window.
+# Summarizer preserves file diffs + test results in full (see CLAUDE.md §7).
+summarization_trigger: 0.8

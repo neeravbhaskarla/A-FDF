@@ -1,0 +1,92 @@
+"""Devbox ABC (CLAUDE.md §3.5).
+
+A Devbox is the unit of isolated execution for a single task. v1 ships
+``LocalDevbox`` only; ``DockerDevbox`` can drop in behind this ABC.
+"""
+
+from __future__ import annotations
+
+from abc import ABC, abstractmethod
+
+from event_stream.actions import (
+    Action,
+    BashAction,
+    CreatePRAction,
+    IPythonAction,
+    LocalDeliveryAction,
+    ReadFileAction,
+    WriteFileAction,
+)
+from event_stream.observations import (
+    BashObservation,
+    CreatePRObservation,
+    ErrorObservation,
+    FileReadObservation,
+    FileWriteObservation,
+    LocalDeliveryObservation,
+    NotImplementedObservation,
+    Observation,
+)
+
+
+class Devbox(ABC):
+    """Ephemeral isolated workspace."""
+
+    workspace_path: str
+
+    @abstractmethod
+    def read_file(self, action: ReadFileAction) -> FileReadObservation:
+        ...
+
+    @abstractmethod
+    def write_file(self, action: WriteFileAction) -> FileWriteObservation:
+        ...
+
+    @abstractmethod
+    def run_bash(self, action: BashAction) -> BashObservation:
+        ...
+
+    @abstractmethod
+    def create_pr(self, action: CreatePRAction) -> CreatePRObservation:
+        ...
+
+    @abstractmethod
+    def deliver_local(self, action: LocalDeliveryAction) -> LocalDeliveryObservation:
+        ...
+
+    @abstractmethod
+    def teardown(self) -> None:
+        ...
+
+    def pause(self) -> None:  # noqa: B027 - intentional default; subclasses override
+        """Called on tier-3 escalation. Default: no-op (LocalDevbox is synchronous)."""
+
+    def run_ipython(self, action: IPythonAction) -> NotImplementedObservation:
+        return NotImplementedObservation(
+            reason="IPython runtime is a v2 feature.",
+            hint="Use BashAction('python -c ...') in v1.",
+        )
+
+    # ------------------------------------------------------------------ generic
+
+    def execute(self, action: Action) -> Observation:
+        """Dispatch an Action to the right handler and return its Observation."""
+        try:
+            if isinstance(action, ReadFileAction):
+                return self.read_file(action)
+            if isinstance(action, WriteFileAction):
+                return self.write_file(action)
+            if isinstance(action, BashAction):
+                return self.run_bash(action)
+            if isinstance(action, IPythonAction):
+                return self.run_ipython(action)
+            if isinstance(action, CreatePRAction):
+                return self.create_pr(action)
+            if isinstance(action, LocalDeliveryAction):
+                return self.deliver_local(action)
+            return NotImplementedObservation(
+                reason=f"Devbox does not handle {action.type_name}.",
+                hint="Extend Devbox.execute() if this action should be runtime-backed.",
+            )
+        except Exception as e:  # noqa: BLE001
+            return ErrorObservation(message=str(e), error_type=type(e).__name__)

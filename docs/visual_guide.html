@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Enterprise Agentic SDLC — Visual Guide</title>
+<style>
+  :root {
+    --bg-0: #060912;
+    --bg-1: #0b101e;
+    --bg-2: #131a2e;
+    --bg-3: #1b2340;
+    --bg-4: #232c4e;
+    --border: #2a3454;
+    --border-lit: #3d4a70;
+    --text: #e8eaf5;
+    --text-dim: #a8b1cc;
+    --text-muted: #6b7690;
+    --accent: #8b5cf6;
+    --accent-soft: rgba(139, 92, 246, 0.18);
+    --accent-2: #06b6d4;
+    --accent-2-soft: rgba(6, 182, 212, 0.18);
+    --accent-3: #f59e0b;
+    --success: #10b981;
+    --error: #ef4444;
+    --pink: #ec4899;
+    --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.5);
+    --glow-purple: 0 0 40px rgba(139, 92, 246, 0.35);
+    --glow-cyan: 0 0 40px rgba(6, 182, 212, 0.35);
+    --mono: 'SF Mono', Menlo, Monaco, 'Cascadia Code', Consolas, monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    background: var(--bg-0);
+    color: var(--text);
+    font-family: -apple-system, 'SF Pro Display', 'Inter', system-ui, sans-serif;
+    line-height: 1.6;
+    min-height: 100vh;
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    background:
+      radial-gradient(ellipse at top left, rgba(139, 92, 246, 0.08), transparent 60%),
+      radial-gradient(ellipse at bottom right, rgba(6, 182, 212, 0.06), transparent 60%),
+      var(--bg-0);
+    min-height: 100vh;
+  }
+
+  /* ───── Header ───── */
+  header.site {
+    position: sticky; top: 0; z-index: 100;
+    backdrop-filter: blur(20px);
+    background: rgba(7, 10, 20, 0.78);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 14px;
+    font-weight: 700; font-size: 16px; letter-spacing: -0.01em;
+  }
+  .brand-mark {
+    width: 32px; height: 32px;
+    border-radius: 9px;
+    background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    box-shadow: var(--glow-purple);
+    display: grid; place-items: center;
+    font-size: 16px;
+  }
+  .brand small {
+    display: block;
+    font-weight: 400;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.02em;
+  }
+  nav.tabs {
+    display: flex; gap: 6px;
+    background: var(--bg-2);
+    padding: 5px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+  nav.tabs button {
+    background: transparent;
+    color: var(--text-dim);
+    border: none;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-family: inherit;
+  }
+  nav.tabs button:hover { color: var(--text); }
+  nav.tabs button.active {
+    background: linear-gradient(135deg, var(--accent), #6d28d9);
+    color: white;
+    box-shadow: 0 4px 16px rgba(139, 92, 246, 0.4);
+  }
+
+  /* ───── Layout ───── */
+  main { padding: 60px 40px 120px; max-width: 1280px; margin: 0 auto; }
+  .view { display: none; animation: fadeUp 0.5s ease; }
+  .view.active { display: block; }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ───── Hero ───── */
+  .hero {
+    text-align: center;
+    padding: 30px 0 70px;
+    position: relative;
+  }
+  .hero .pill {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 22px;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+  }
+  .hero h1 {
+    font-size: 56px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    margin-bottom: 22px;
+    background: linear-gradient(135deg, #ffffff 30%, #a78bfa 70%, #06b6d4 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .hero p.lead {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  /* ───── Section ───── */
+  section.block { margin-bottom: 90px; }
+  .section-head {
+    display: flex; align-items: center; gap: 16px;
+    margin-bottom: 28px;
+  }
+  .section-num {
+    width: 38px; height: 38px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid; place-items: center;
+    font-weight: 700; font-size: 14px;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+    flex-shrink: 0;
+  }
+  .section-head h2 {
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .section-head p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-top: 2px;
+  }
+  .section-head-text { flex: 1; }
+
+  .card {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 32px;
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* ───── SVG Architecture Diagram ───── */
+  .arch-wrap {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 30px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+  }
+  .arch-svg { width: 100%; height: auto; display: block; }
+  .arch-box {
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+  .arch-box rect {
+    fill: var(--bg-3);
+    stroke: var(--border-lit);
+    stroke-width: 1.5;
+    transition: all 0.3s ease;
+  }
+  .arch-box:hover rect {
+    fill: var(--bg-4);
+    stroke: var(--accent);
+    filter: drop-shadow(0 0 10px rgba(139, 92, 246, 0.5));
+  }
+  .arch-box.center rect { stroke: var(--accent); stroke-width: 2; }
+  .arch-box.gate  rect { stroke: var(--accent-2); }
+  .arch-box text {
+    fill: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+    text-anchor: middle;
+    pointer-events: none;
+  }
+  .arch-box .sub {
+    fill: var(--text-muted);
+    font-size: 10px;
+    font-weight: 400;
+  }
+  .arch-link {
+    stroke: var(--border-lit);
+    stroke-width: 1.5;
+    fill: none;
+    stroke-dasharray: 5 5;
+    animation: flow 2s linear infinite;
+  }
+  @keyframes flow {
+    to { stroke-dashoffset: -10; }
+  }
+  .arch-link.purple { stroke: var(--accent); }
+  .arch-link.cyan   { stroke: var(--accent-2); }
+
+  /* ───── Event Stream Loop ───── */
+  .loop-wrap {
+    display: grid;
+    grid-template-columns: 1fr 1.3fr;
+    gap: 32px;
+    align-items: center;
+  }
+  .loop-svg {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 30px;
+    height: 360px;
+  }
+  .loop-text h3 {
+    font-size: 20px;
+    margin-bottom: 12px;
+    color: var(--text);
+  }
+  .loop-text p {
+    color: var(--text-dim);
+    font-size: 14px;
+    margin-bottom: 16px;
+  }
+  .loop-text code {
+    font-family: var(--mono);
+    background: var(--bg-3);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 12px;
+    color: var(--accent-2);
+  }
+
+  .pulse-circle { animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50%      { transform: scale(1.05); opacity: 0.85; }
+  }
+
+  /* ───── Walkthrough ───── */
+  .walk {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 0;
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: var(--shadow-lg);
+    min-height: 520px;
+  }
+  .walk-steps {
+    background: var(--bg-1);
+    border-right: 1px solid var(--border);
+    padding: 24px 0;
+    overflow-y: auto;
+  }
+  .walk-step {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 22px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    border-left: 3px solid transparent;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .walk-step:hover { background: var(--bg-2); color: var(--text-dim); }
+  .walk-step.active {
+    background: var(--accent-soft);
+    border-left-color: var(--accent);
+    color: var(--text);
+  }
+  .walk-step.done { color: var(--text-dim); }
+  .walk-step.done .num {
+    background: var(--success);
+    color: white;
+    border-color: var(--success);
+  }
+  .walk-step .num {
+    width: 26px; height: 26px;
+    border-radius: 7px;
+    background: var(--bg-3);
+    border: 1px solid var(--border);
+    display: grid; place-items: center;
+    font-size: 11px; font-weight: 700;
+    flex-shrink: 0;
+    transition: all 0.2s ease;
+  }
+  .walk-step.active .num {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    box-shadow: 0 0 12px rgba(139, 92, 246, 0.6);
+  }
+
+  .walk-detail {
+    padding: 36px;
+    display: flex;
+    flex-direction: column;
+  }
+  .walk-tag {
+    display: inline-block;
+    background: var(--accent-2-soft);
+    color: var(--accent-2);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    width: fit-content;
+  }
+  .walk-tag.gate { background: rgba(245, 158, 11, 0.15); color: var(--accent-3); }
+  .walk-tag.llm { background: var(--accent-soft); color: var(--accent); }
+  .walk-detail h3 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+  }
+  .walk-detail .desc {
+    color: var(--text-dim);
+    font-size: 15px;
+    margin-bottom: 22px;
+  }
+  .walk-meta {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 22px;
+  }
+  .walk-meta .item {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  .walk-meta .label {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+    font-weight: 600;
+  }
+  .walk-meta .value {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent-2);
+  }
+  .code-block {
+    background: var(--bg-0);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--text-dim);
+    overflow-x: auto;
+    flex: 1;
+    line-height: 1.7;
+  }
+  .code-block .k { color: var(--pink); }
+  .code-block .s { color: var(--success); }
+  .code-block .c { color: var(--text-muted); font-style: italic; }
+  .code-block .t { color: var(--accent-2); }
+  .code-block .n { color: var(--accent-3); }
+
+  .walk-controls {
+    display: flex;
+    gap: 10px;
+    margin-top: 24px;
+    align-items: center;
+  }
+  .walk-controls button {
+    background: var(--bg-3);
+    border: 1px solid var(--border-lit);
+    color: var(--text);
+    padding: 10px 18px;
+    border-radius: 9px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    font-family: inherit;
+    transition: all 0.2s ease;
+  }
+  .walk-controls button:hover {
+    background: var(--bg-4);
+    border-color: var(--accent);
+  }
+  .walk-controls button.primary {
+    background: linear-gradient(135deg, var(--accent), #6d28d9);
+    border-color: transparent;
+    color: white;
+    box-shadow: 0 4px 14px rgba(139, 92, 246, 0.35);
+  }
+  .walk-controls .progress {
+    margin-left: auto;
+    font-size: 12px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+
+  /* ───── Blueprint engine ───── */
+  .blueprint-flow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 30px;
+  }
+  .bp-node {
+    padding: 14px 18px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid;
+    min-width: 110px;
+    text-align: center;
+  }
+  .bp-node.llm {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: rgba(139, 92, 246, 0.4);
+  }
+  .bp-node.gate {
+    background: var(--accent-2-soft);
+    color: var(--accent-2);
+    border-color: rgba(6, 182, 212, 0.4);
+  }
+  .bp-arrow { color: var(--text-muted); font-size: 16px; }
+
+  .bp-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .bp-card {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    transition: all 0.2s ease;
+  }
+  .bp-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--glow-purple);
+  }
+  .bp-card h4 {
+    font-size: 15px;
+    margin-bottom: 6px;
+    font-family: var(--mono);
+    color: var(--accent-2);
+  }
+  .bp-card p { font-size: 12.5px; color: var(--text-muted); }
+
+  /* ───── Validation tiers ───── */
+  .tier-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+  }
+  .tier {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .tier::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 3px;
+  }
+  .tier.t1::before { background: linear-gradient(90deg, var(--success), #34d399); }
+  .tier.t2::before { background: linear-gradient(90deg, var(--accent-2), #67e8f9); }
+  .tier.t3::before { background: linear-gradient(90deg, var(--error), var(--accent-3)); }
+  .tier .num {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .tier h3 {
+    font-size: 18px;
+    margin-bottom: 12px;
+  }
+  .tier ul {
+    list-style: none;
+    margin-top: 14px;
+  }
+  .tier li {
+    font-size: 12.5px;
+    color: var(--text-dim);
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+  }
+  .tier li:last-child { border-bottom: none; }
+  .tier li code {
+    font-family: var(--mono);
+    color: var(--accent-2);
+    font-size: 11px;
+  }
+
+  /* ───── Concept cards ───── */
+  .concept-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+  }
+  .concept {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 26px;
+  }
+  .concept .icon {
+    width: 42px; height: 42px;
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: grid; place-items: center;
+    font-size: 20px;
+    margin-bottom: 14px;
+    border: 1px solid rgba(139, 92, 246, 0.3);
+  }
+  .concept.cyan .icon { background: var(--accent-2-soft); color: var(--accent-2); border-color: rgba(6, 182, 212, 0.3); }
+  .concept h3 { font-size: 17px; margin-bottom: 8px; }
+  .concept p { font-size: 13.5px; color: var(--text-dim); }
+
+  /* ─────────────────────── Page 2: Code Map ─────────────────────── */
+  .codemap {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 24px;
+    min-height: 70vh;
+  }
+  .tree {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px 14px;
+    box-shadow: var(--shadow-lg);
+    height: fit-content;
+    position: sticky;
+    top: 100px;
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+  }
+  .search-box {
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .search-box input {
+    width: 100%;
+    background: var(--bg-0);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 10px 14px 10px 36px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: inherit;
+    outline: none;
+    transition: all 0.2s ease;
+  }
+  .search-box input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+  .search-box::before {
+    content: '⌕';
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    font-size: 16px;
+  }
+
+  .tree-node {
+    user-select: none;
+  }
+  .tree-folder {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text-dim);
+    transition: all 0.15s ease;
+  }
+  .tree-folder:hover { background: var(--bg-2); color: var(--text); }
+  .tree-folder.selected {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .tree-folder .arrow {
+    font-size: 9px;
+    color: var(--text-muted);
+    width: 10px;
+    transition: transform 0.2s ease;
+  }
+  .tree-folder.open .arrow { transform: rotate(90deg); }
+  .tree-folder .icon {
+    color: var(--accent-3);
+    font-size: 13px;
+  }
+  .tree-children {
+    margin-left: 16px;
+    border-left: 1px solid var(--border);
+    padding-left: 6px;
+    display: none;
+    margin-top: 2px;
+    margin-bottom: 4px;
+  }
+  .tree-folder.open + .tree-children { display: block; }
+  .tree-file {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12.5px;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    transition: all 0.15s ease;
+  }
+  .tree-file:hover { background: var(--bg-2); color: var(--text-dim); }
+  .tree-file.selected {
+    background: var(--accent-2-soft);
+    color: var(--accent-2);
+  }
+  .tree-file .icon { color: var(--text-muted); font-size: 11px; }
+
+  .detail {
+    background: linear-gradient(180deg, var(--bg-2), var(--bg-1));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    box-shadow: var(--shadow-lg);
+    min-height: 500px;
+  }
+  .detail .breadcrumb {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+  .detail .breadcrumb span { color: var(--accent-2); }
+  .detail h2 {
+    font-size: 28px;
+    margin-bottom: 6px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .detail .role {
+    display: inline-block;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 6px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  .detail .summary {
+    font-size: 15px;
+    color: var(--text-dim);
+    margin-bottom: 28px;
+    line-height: 1.7;
+  }
+  .detail h3 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: 600;
+    margin: 24px 0 12px;
+  }
+  .file-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .file-item {
+    background: var(--bg-1);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    padding: 14px 18px;
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 18px;
+    align-items: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .file-item:hover {
+    border-color: var(--accent);
+    background: var(--bg-2);
+    transform: translateX(4px);
+  }
+  .file-item .name {
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--accent-2);
+  }
+  .file-item .desc {
+    font-size: 12.5px;
+    color: var(--text-dim);
+  }
+
+  .empty {
+    text-align: center;
+    color: var(--text-muted);
+    padding: 80px 20px;
+    font-size: 14px;
+  }
+
+  /* footer */
+  footer {
+    text-align: center;
+    padding: 40px 20px 60px;
+    color: var(--text-muted);
+    font-size: 12px;
+    border-top: 1px solid var(--border);
+    margin-top: 60px;
+  }
+  footer code { font-family: var(--mono); color: var(--accent-2); }
+
+  /* responsive */
+  @media (max-width: 900px) {
+    main { padding: 30px 20px 80px; }
+    .hero h1 { font-size: 36px; }
+    .loop-wrap, .codemap, .concept-grid, .tier-grid {
+      grid-template-columns: 1fr;
+    }
+    .walk { grid-template-columns: 1fr; }
+    .walk-steps { border-right: none; border-bottom: 1px solid var(--border); }
+    .tree { position: static; max-height: none; }
+    .file-item { grid-template-columns: 1fr; gap: 6px; }
+    header.site { padding: 14px 20px; flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="brand">
+    <div class="brand-mark">⬢</div>
+    <div>
+      Enterprise Agentic SDLC
+      <small>Visual guide · v1 backend</small>
+    </div>
+  </div>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="how">How it works</button>
+    <button class="tab-btn" data-tab="code">Code map</button>
+  </nav>
+</header>
+
+<main>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--                       VIEW 1: HOW IT WORKS                  -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="view active" id="view-how">
+
+  <div class="hero">
+    <span class="pill">Autonomous SDLC delivery</span>
+    <h1>Agents that ship<br/>production code.</h1>
+    <p class="lead">
+      Engineers submit a task. Specialist agents plan, write code, run tests, and open a pull
+      request — every action sandboxed, every gate deterministic, every step auditable through
+      a single append-only event stream.
+    </p>
+  </div>
+
+  <!-- ─────── Section 1: Architecture Diagram ─────── -->
+  <section class="block">
+    <div class="section-head">
+      <div class="section-num">01</div>
+      <div class="section-head-text">
+        <h2>The big picture</h2>
+        <p>Six layers, one event stream binding them together</p>
+      </div>
+    </div>
+    <div class="arch-wrap">
+      <svg class="arch-svg" viewBox="0 0 1000 560" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#3d4a70"/>
+          </marker>
+          <marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"/>
+          </marker>
+        </defs>
+
+        <!-- Gateway -->
+        <g class="arch-box" transform="translate(380, 20)">
+          <rect width="240" height="60" rx="12"/>
+          <text x="120" y="28">gateway/  · FastAPI</text>
+          <text x="120" y="46" class="sub">POST /tasks · /events · /blueprints</text>
+        </g>
+
+        <!-- Orchestrator -->
+        <g class="arch-box" transform="translate(380, 130)">
+          <rect width="240" height="60" rx="12"/>
+          <text x="120" y="28">orchestrator/  · LangGraph</text>
+          <text x="120" y="46" class="sub">blueprint = LLM ⇄ deterministic gate</text>
+        </g>
+
+        <!-- Agent Hub (left) -->
+        <g class="arch-box" transform="translate(60, 250)">
+          <rect width="240" height="80" rx="12"/>
+          <text x="120" y="32">agent_hub/</text>
+          <text x="120" y="50" class="sub">planning · coding · review</text>
+          <text x="120" y="65" class="sub">codeact · browser</text>
+        </g>
+
+        <!-- Event Stream (center) -->
+        <g class="arch-box center" transform="translate(380, 250)">
+          <rect width="240" height="80" rx="12"/>
+          <text x="120" y="32">event_stream/</text>
+          <text x="120" y="50" class="sub">append-only Action / Observation log</text>
+          <text x="120" y="65" class="sub">the contract everything depends on</text>
+        </g>
+
+        <!-- Runtime (right) -->
+        <g class="arch-box" transform="translate(700, 250)">
+          <rect width="240" height="80" rx="12"/>
+          <text x="120" y="32">runtime/</text>
+          <text x="120" y="50" class="sub">LocalDevbox · sandbox manager</text>
+          <text x="120" y="65" class="sub">bash · ipython · browser</text>
+        </g>
+
+        <!-- Validation -->
+        <g class="arch-box gate" transform="translate(380, 380)">
+          <rect width="240" height="60" rx="12"/>
+          <text x="120" y="28">validation/</text>
+          <text x="120" y="46" class="sub">tier1 ruff/mypy · tier2 pytest · tier3 escalate</text>
+        </g>
+
+        <!-- Side services -->
+        <g class="arch-box" transform="translate(40, 470)">
+          <rect width="180" height="50" rx="10"/>
+          <text x="90" y="22">code_intelligence/</text>
+          <text x="90" y="38" class="sub">parser · embedder · rules</text>
+        </g>
+        <g class="arch-box" transform="translate(240, 470)">
+          <rect width="160" height="50" rx="10"/>
+          <text x="80" y="22">memory/</text>
+          <text x="80" y="38" class="sub">short + long term</text>
+        </g>
+        <g class="arch-box" transform="translate(420, 470)">
+          <rect width="160" height="50" rx="10"/>
+          <text x="80" y="22">llm/</text>
+          <text x="80" y="38" class="sub">Anthropic · Stub</text>
+        </g>
+        <g class="arch-box" transform="translate(600, 470)">
+          <rect width="160" height="50" rx="10"/>
+          <text x="80" y="22">tools/</text>
+          <text x="80" y="38" class="sub">agent_skills · mcp</text>
+        </g>
+        <g class="arch-box" transform="translate(780, 470)">
+          <rect width="180" height="50" rx="10"/>
+          <text x="90" y="22">observability/</text>
+          <text x="90" y="38" class="sub">tracer · token counter</text>
+        </g>
+
+        <!-- Connections -->
+        <path class="arch-link purple" d="M500,80 L500,130" marker-end="url(#arr-p)"/>
+        <path class="arch-link purple" d="M500,190 L500,250" marker-end="url(#arr-p)"/>
+        <path class="arch-link cyan" d="M380,290 L300,290" marker-end="url(#arr)"/>
+        <path class="arch-link cyan" d="M620,290 L700,290" marker-end="url(#arr)"/>
+        <path class="arch-link" d="M500,330 L500,380" marker-end="url(#arr)"/>
+
+        <!-- Side service connections (faint) -->
+        <path class="arch-link" d="M180,470 L180,330 L380,330" opacity="0.5"/>
+        <path class="arch-link" d="M820,470 L820,330 L620,330" opacity="0.5"/>
+      </svg>
+    </div>
+  </section>
+
+  <!-- ─────── Section 2: Event Stream Loop ─────── -->
+  <section class="block">
+    <div class="section-head">
+      <div class="section-num">02</div>
+      <div class="section-head-text">
+        <h2>The event stream loop</h2>
+        <p>Agents return Actions · Runtime returns Observations · Repeat</p>
+      </div>
+    </div>
+    <div class="loop-wrap">
+      <svg class="loop-svg" viewBox="0 0 400 300" xmlns="http://www.w3.org/2000/svg">
+        <!-- Agent box -->
+        <g class="pulse-circle" style="transform-origin: 80px 150px;">
+          <rect x="20" y="110" width="120" height="80" rx="14" fill="#1c2440" stroke="#8b5cf6" stroke-width="2"/>
+          <text x="80" y="145" text-anchor="middle" fill="#e8eaf5" font-size="14" font-weight="700">Agent</text>
+          <text x="80" y="165" text-anchor="middle" fill="#a0aac5" font-size="11">step(state)</text>
+        </g>
+        <!-- Runtime box -->
+        <g class="pulse-circle" style="transform-origin: 320px 150px; animation-delay: 1s;">
+          <rect x="260" y="110" width="120" height="80" rx="14" fill="#1c2440" stroke="#06b6d4" stroke-width="2"/>
+          <text x="320" y="145" text-anchor="middle" fill="#e8eaf5" font-size="14" font-weight="700">Runtime</text>
+          <text x="320" y="165" text-anchor="middle" fill="#a0aac5" font-size="11">Devbox</text>
+        </g>
+        <!-- Action arrow -->
+        <path d="M140,135 Q200,80 260,135" stroke="#8b5cf6" stroke-width="2" fill="none" marker-end="url(#arr-p)" stroke-dasharray="5 5">
+          <animate attributeName="stroke-dashoffset" from="0" to="-20" dur="1.5s" repeatCount="indefinite"/>
+        </path>
+        <text x="200" y="75" text-anchor="middle" fill="#8b5cf6" font-size="11" font-weight="600">Action</text>
+        <!-- Observation arrow -->
+        <path d="M260,165 Q200,220 140,165" stroke="#06b6d4" stroke-width="2" fill="none" marker-end="url(#arr)" stroke-dasharray="5 5">
+          <animate attributeName="stroke-dashoffset" from="0" to="20" dur="1.5s" repeatCount="indefinite"/>
+        </path>
+        <text x="200" y="240" text-anchor="middle" fill="#06b6d4" font-size="11" font-weight="600">Observation</text>
+        <defs>
+          <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#06b6d4"/>
+          </marker>
+          <marker id="arr-p" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+            <path d="M0,0 L10,5 L0,10 z" fill="#8b5cf6"/>
+          </marker>
+        </defs>
+      </svg>
+      <div class="loop-text">
+        <h3>Why this matters</h3>
+        <p>
+          Agents <strong>never call tools directly</strong>. They return a typed
+          <code>Action</code> describing what they want done. The runtime executes it inside a
+          sandboxed devbox and appends an <code>Observation</code> to the event stream. The
+          agent reads the new observation on its next <code>step()</code> and decides the next
+          Action.
+        </p>
+        <p>
+          This separation is what makes the system testable and auditable. You can replay any
+          task by replaying its event log. You can swap the LLM, the runtime, or the agent
+          without changing the contract.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────── Section 3: Walkthrough ─────── -->
+  <section class="block">
+    <div class="section-head">
+      <div class="section-num">03</div>
+      <div class="section-head-text">
+        <h2>Walkthrough — fix a bug end-to-end</h2>
+        <p>A real <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">bug_fix</code> blueprint, step by step. Click any step or hit play.</p>
+      </div>
+    </div>
+    <div class="walk">
+      <div class="walk-steps" id="walkSteps"></div>
+      <div class="walk-detail" id="walkDetail"></div>
+    </div>
+  </section>
+
+  <!-- ─────── Section 4: Blueprint Engine ─────── -->
+  <section class="block">
+    <div class="section-head">
+      <div class="section-num">04</div>
+      <div class="section-head-text">
+        <h2>Blueprint engine — Stripe Minions pattern</h2>
+        <p>LangGraph nodes alternate creative LLM steps with deterministic gates. The graph mandates the gates — the LLM cannot skip them.</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="blueprint-flow">
+        <div class="bp-node llm">analyze<br/><small style="opacity:0.7">LLM</small></div>
+        <div class="bp-arrow">→</div>
+        <div class="bp-node gate">verify_files<br/><small style="opacity:0.7">gate</small></div>
+        <div class="bp-arrow">→</div>
+        <div class="bp-node llm">code<br/><small style="opacity:0.7">LLM</small></div>
+        <div class="bp-arrow">→</div>
+        <div class="bp-node gate">tier1 lint<br/><small style="opacity:0.7">gate</small></div>
+        <div class="bp-arrow">→</div>
+        <div class="bp-node gate">tier2 tests<br/><small style="opacity:0.7">gate</small></div>
+        <div class="bp-arrow">→</div>
+        <div class="bp-node llm">create_pr<br/><small style="opacity:0.7">LLM</small></div>
+      </div>
+      <div class="bp-grid">
+        <div class="bp-card">
+          <h4>bug_fix</h4>
+          <p>planning → coding → review · the canonical example, full 3-tier validation</p>
+        </div>
+        <div class="bp-card">
+          <h4>feature_delivery</h4>
+          <p>planning → coding → coding → review · multiple coding passes for larger surface</p>
+        </div>
+        <div class="bp-card">
+          <h4>refactor</h4>
+          <p>planning → coding → review · same shape as bug_fix but different prompts</p>
+        </div>
+        <div class="bp-card">
+          <h4>dependency_upgrade</h4>
+          <p>micro-agent only · no LLM planning, deterministic version bumps + test gate</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────── Section 5: Validation tiers ─────── -->
+  <section class="block">
+    <div class="section-head">
+      <div class="section-num">05</div>
+      <div class="section-head-text">
+        <h2>3-tier validation — non-negotiable</h2>
+        <p>PR creation requires Tier 1 + Tier 2 passing. There is no override flag. Ever.</p>
+      </div>
+    </div>
+    <div class="tier-grid">
+      <div class="tier t1">
+        <div class="num">Tier 1 · static</div>
+        <h3>Linter + types</h3>
+        <p style="font-size:13px;color:var(--text-dim)">Pure-Python gates that shell out to fast deterministic tools. No LLM in the loop.</p>
+        <ul>
+          <li>ruff <code>5s</code></li>
+          <li>mypy <code>10s</code></li>
+          <li>retries on fail <code>1</code></li>
+        </ul>
+      </div>
+      <div class="tier t2">
+        <div class="num">Tier 2 · tests</div>
+        <h3>Selective pytest</h3>
+        <p style="font-size:13px;color:var(--text-dim)">Runs only the affected test files. Output is captured into a <code>CIObservation</code>.</p>
+        <ul>
+          <li>pytest <code>120s</code></li>
+          <li>retries on fail <code>2</code></li>
+          <li>then escalate <code>→ T3</code></li>
+        </ul>
+      </div>
+      <div class="tier t3">
+        <div class="num">Tier 3 · escalate</div>
+        <h3>Human handoff</h3>
+        <p style="font-size:13px;color:var(--text-dim)">Emits <code>HumanInterventionAction</code>, opens a draft PR, pauses (not destroys) the devbox.</p>
+        <ul>
+          <li>draft PR opened</li>
+          <li>devbox <code>paused</code></li>
+          <li>engineer notified</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ─────── Section 6: Concept cards ─────── -->
+  <section class="block">
+    <div class="section-head">
+      <div class="section-num">06</div>
+      <div class="section-head-text">
+        <h2>Supporting subsystems</h2>
+        <p>Everything else that makes the agents trustworthy</p>
+      </div>
+    </div>
+    <div class="concept-grid">
+      <div class="concept">
+        <div class="icon">⛨</div>
+        <h3>Sandbox isolation</h3>
+        <p>Every task runs in an ephemeral devbox with the workspace mounted at <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">/opt/workspace</code>, no host network access, and no production credentials. Multiple devboxes run in parallel — torn down after each task.</p>
+      </div>
+      <div class="concept cyan">
+        <div class="icon">⌕</div>
+        <h3>Code intelligence</h3>
+        <p>Tree-sitter / Python <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">ast</code> parses the repo, function-level chunker + embedder writes to a vector store. Coding agents query this instead of hallucinating file paths or imports.</p>
+      </div>
+      <div class="concept">
+        <div class="icon">▤</div>
+        <h3>Directory-scoped rules</h3>
+        <p>Instead of stuffing every prompt with global standards, the nearest <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">.agent-rules</code> file is loaded relative to the file being edited. Payments rules differ from infra rules differ from frontend rules.</p>
+      </div>
+      <div class="concept cyan">
+        <div class="icon">⤴</div>
+        <h3>Multi-agent delegation</h3>
+        <p>Agents hand subtasks to specialists via <code style="font-family:var(--mono);color:var(--accent-2);font-size:12px">AgentDelegateAction</code>. Max depth 2: root → specialist → micro-agent. All delegation events appear in the same event stream.</p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ════════════════════════════════════════════════════════════ -->
+<!--                       VIEW 2: CODE MAP                      -->
+<!-- ════════════════════════════════════════════════════════════ -->
+<div class="view" id="view-code">
+
+  <div class="hero" style="padding-bottom:40px">
+    <span class="pill">Code map</span>
+    <h1>Read the codebase<br/>without getting lost.</h1>
+    <p class="lead">
+      Every folder and file in the repo, what it does, and where it sits in the architecture.
+      Click any folder on the left to see its contents.
+    </p>
+  </div>
+
+  <div class="codemap">
+    <aside class="tree" id="tree">
+      <div class="search-box">
+        <input type="text" id="treeSearch" placeholder="Search files..." />
+      </div>
+      <div id="treeBody"></div>
+    </aside>
+    <div class="detail" id="detail">
+      <div class="empty">Select a folder or file from the tree to see details.</div>
+    </div>
+  </div>
+</div>
+
+</main>
+
+<footer>
+  Faithful to <code>CLAUDE.md §3</code> · Generated visual guide ·
+  Open <code>docs/visual_guide.html</code> in any browser
+</footer>
+
+<script>
+/* ─────────────────────────  Tab switching  ───────────────────────── */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('view-' + btn.dataset.tab).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+/* ─────────────────────────  Walkthrough  ───────────────────────── */
+const STEPS = [
+  {
+    tag: 'API · gateway',
+    tagClass: '',
+    title: 'Engineer submits a task',
+    desc: 'A developer POSTs a task description to the gateway. The payload identifies the repo, branch, and which blueprint to use.',
+    file: 'gateway/routes/tasks.py',
+    type: 'HTTP request',
+    code: `<span class="c"># POST /tasks</span>
+{
+  <span class="s">"description"</span>: <span class="s">"Fix off-by-one in calculate_offset"</span>,
+  <span class="s">"repo_path"</span>:   <span class="s">"/repos/payments-api"</span>,
+  <span class="s">"branch"</span>:      <span class="s">"main"</span>,
+  <span class="s">"blueprint"</span>:   <span class="s">"bug_fix"</span>,
+  <span class="s">"metadata"</span>:    { <span class="s">"ticket_id"</span>: <span class="s">"JIRA-1234"</span> }
+}`
+  },
+  {
+    tag: 'Background · gateway',
+    tagClass: '',
+    title: 'TaskRunner spawns the run',
+    desc: 'The gateway hands the task to a background TaskRunner. It builds a fresh EventStream, spins up a LocalDevbox, and selects the blueprint graph.',
+    file: 'gateway/task_runner.py',
+    type: 'Python · async',
+    code: `<span class="k">async def</span> <span class="t">run_task</span>(task):
+    stream  = <span class="t">EventStream</span>()
+    devbox  = <span class="k">await</span> <span class="t">SandboxManager</span>.create(task.repo_path)
+    graph   = <span class="t">load_blueprint</span>(task.blueprint)
+    state   = <span class="t">AgentState</span>(task=task, events=stream, devbox=devbox)
+    <span class="k">await</span> graph.<span class="t">ainvoke</span>(state)`
+  },
+  {
+    tag: 'Orchestrator',
+    tagClass: '',
+    title: 'Blueprint graph starts',
+    desc: 'The bug_fix blueprint is a LangGraph StateGraph. Nodes alternate LLM steps with deterministic gates — the graph guarantees order.',
+    file: 'orchestrator/blueprints/bug_fix.py',
+    type: 'LangGraph',
+    code: `g = <span class="t">StateGraph</span>(<span class="t">AgentState</span>)
+g.<span class="t">add_node</span>(<span class="s">"analyze"</span>,      planning_agent.step)  <span class="c"># LLM</span>
+g.<span class="t">add_node</span>(<span class="s">"verify_files"</span>, verify_files_exist)   <span class="c"># gate</span>
+g.<span class="t">add_node</span>(<span class="s">"code"</span>,         coding_agent.step)    <span class="c"># LLM</span>
+g.<span class="t">add_node</span>(<span class="s">"tier1"</span>,        run_linter_gate)      <span class="c"># gate</span>
+g.<span class="t">add_node</span>(<span class="s">"tier2"</span>,        run_tests_gate)       <span class="c"># gate</span>
+g.<span class="t">add_node</span>(<span class="s">"create_pr"</span>,    review_agent.step)    <span class="c"># LLM</span>`
+  },
+  {
+    tag: 'LLM · agent',
+    tagClass: 'llm',
+    title: 'PlanningAgent.step() — analyze',
+    desc: 'The planning agent reads the task plus directory rules and code-intelligence context, then returns a plan as a typed Action. It does NOT touch the filesystem.',
+    file: 'agent_hub/planning_agent.py',
+    type: 'BaseAgent.step',
+    code: `<span class="k">class</span> <span class="t">PlanningAgent</span>(<span class="t">BaseAgent</span>):
+    <span class="k">def</span> <span class="t">step</span>(<span class="k">self</span>, state):
+        rules = rules_loader.<span class="t">load_nearest</span>(state.task.repo_path)
+        ctx   = code_intel.<span class="t">search</span>(state.task.description)
+        plan  = <span class="k">self</span>.llm.<span class="t">complete</span>(<span class="n">PLAN_PROMPT</span>, rules, ctx)
+        <span class="k">return</span> <span class="t">PlanAction</span>(steps=plan.steps, files=plan.files)`
+  },
+  {
+    tag: 'Gate · deterministic',
+    tagClass: 'gate',
+    title: 'Gate — verify_files_exist',
+    desc: 'Before any code is written, a pure-Python gate verifies the plan\'s referenced files actually exist in the workspace. No LLM call. No retries — wrong plans bounce back.',
+    file: 'orchestrator/blueprints/_common.py',
+    type: 'pure function',
+    code: `<span class="k">def</span> <span class="t">verify_files_exist</span>(state):
+    plan = state.last_action
+    <span class="k">for</span> path <span class="k">in</span> plan.files:
+        <span class="k">if</span> <span class="k">not</span> (state.devbox.workspace / path).<span class="t">exists</span>():
+            <span class="k">return</span> <span class="t">ErrorObservation</span>(
+                msg=<span class="s">f"missing file: {path}"</span>)
+    <span class="k">return</span> <span class="t">FilesVerifiedObservation</span>(count=<span class="t">len</span>(plan.files))`
+  },
+  {
+    tag: 'LLM · agent',
+    tagClass: 'llm',
+    title: 'CodingAgent.step() — write the fix',
+    desc: 'The coding agent reads the planned files, generates a diff, and returns a WriteFileAction. Note: it returns the Action — it does not actually write anything.',
+    file: 'agent_hub/coding_agent.py',
+    type: 'BaseAgent.step',
+    code: `<span class="k">class</span> <span class="t">CodingAgent</span>(<span class="t">BaseAgent</span>):
+    <span class="k">def</span> <span class="t">step</span>(<span class="k">self</span>, state):
+        target = state.plan.files[<span class="n">0</span>]
+        current = state.devbox.<span class="t">read</span>(target)
+        new_src = <span class="k">self</span>.llm.<span class="t">complete</span>(
+            <span class="n">CODE_PROMPT</span>, state.task, current)
+        <span class="k">return</span> <span class="t">WriteFileAction</span>(path=target, content=new_src)`
+  },
+  {
+    tag: 'Runtime · devbox',
+    tagClass: '',
+    title: 'Runtime executes the action',
+    desc: 'The orchestrator hands the WriteFileAction to the devbox. The devbox writes the file inside its sandbox, then appends a FileWriteObservation to the event stream.',
+    file: 'runtime/local_devbox.py',
+    type: 'subprocess',
+    code: `<span class="k">async def</span> <span class="t">execute</span>(<span class="k">self</span>, action):
+    <span class="k">match</span> action:
+        <span class="k">case</span> <span class="t">WriteFileAction</span>(path=p, content=c):
+            (<span class="k">self</span>.workspace / p).<span class="t">write_text</span>(c)
+            <span class="k">return</span> <span class="t">FileWriteObservation</span>(path=p, bytes=<span class="t">len</span>(c))
+        <span class="k">case</span> <span class="t">BashAction</span>(cmd=cmd):
+            <span class="k">return</span> <span class="k">await</span> <span class="k">self</span>.bash.<span class="t">run</span>(cmd)`
+  },
+  {
+    tag: 'Gate · tier 1',
+    tagClass: 'gate',
+    title: 'Tier 1 — ruff + mypy',
+    desc: 'Static checks run inside the devbox. Budget: 5s for the linter, 10s for the type checker. On failure, the coding agent gets one fix attempt before bouncing to tier 2.',
+    file: 'validation/tier1_static.py',
+    type: 'deterministic gate',
+    code: `<span class="k">def</span> <span class="t">run_linter_gate</span>(state):
+    result = state.devbox.<span class="t">bash</span>(<span class="s">"ruff check ."</span>, timeout=<span class="n">5</span>)
+    <span class="k">if</span> result.exit_code != <span class="n">0</span>:
+        state.tier1_retries += <span class="n">1</span>
+        <span class="k">if</span> state.tier1_retries > <span class="n">1</span>:
+            <span class="k">return</span> <span class="t">EscalateObservation</span>(tier=<span class="n">1</span>)
+        <span class="k">return</span> <span class="t">LinterFailedObservation</span>(stderr=result.stderr)
+    <span class="k">return</span> <span class="t">LinterPassedObservation</span>()`
+  },
+  {
+    tag: 'Gate · tier 2',
+    tagClass: 'gate',
+    title: 'Tier 2 — pytest (selective)',
+    desc: 'Only the affected test files run, capped at 120s. On failure, the coding agent gets up to 2 fix attempts. Failure after that escalates to tier 3.',
+    file: 'validation/tier2_tests.py',
+    type: 'deterministic gate',
+    code: `<span class="k">def</span> <span class="t">run_tests_gate</span>(state):
+    affected = code_intel.<span class="t">tests_for_files</span>(state.plan.files)
+    result = state.devbox.<span class="t">bash</span>(
+        <span class="s">f"pytest {' '.join(affected)} -x -q"</span>, timeout=<span class="n">120</span>)
+    <span class="k">if</span> result.exit_code != <span class="n">0</span>:
+        state.tier2_retries += <span class="n">1</span>
+        <span class="k">if</span> state.tier2_retries > <span class="n">2</span>:
+            <span class="k">return</span> <span class="t">EscalateObservation</span>(tier=<span class="n">3</span>)
+        <span class="k">return</span> <span class="t">TestsFailedObservation</span>(report=result.stdout)
+    <span class="k">return</span> <span class="t">TestsPassedObservation</span>()`
+  },
+  {
+    tag: 'LLM · agent',
+    tagClass: 'llm',
+    title: 'ReviewAgent — open the PR',
+    desc: 'With both validation tiers green, the review agent writes a PR description summarising the change and returns a CreatePRAction. A human approves before merge.',
+    file: 'agent_hub/review_agent.py',
+    type: 'BaseAgent.step',
+    code: `<span class="k">class</span> <span class="t">ReviewAgent</span>(<span class="t">BaseAgent</span>):
+    <span class="k">def</span> <span class="t">step</span>(<span class="k">self</span>, state):
+        diff = state.devbox.<span class="t">git_diff</span>()
+        body = <span class="k">self</span>.llm.<span class="t">complete</span>(<span class="n">PR_PROMPT</span>, diff, state.task)
+        <span class="k">return</span> <span class="t">CreatePRAction</span>(
+            title=<span class="s">f"fix: {state.task.description[:60]}"</span>,
+            body=body,
+            base=state.task.branch,
+            draft=<span class="k">False</span>)
+    <span class="c"># → human reviews → merge → done</span>`
+  }
+];
+
+let currentStep = 0;
+let playing = false;
+let playTimer = null;
+
+function renderSteps() {
+  const wrap = document.getElementById('walkSteps');
+  wrap.innerHTML = STEPS.map((s, i) => `
+    <div class="walk-step ${i === currentStep ? 'active' : ''} ${i < currentStep ? 'done' : ''}" data-i="${i}">
+      <div class="num">${i < currentStep ? '✓' : i + 1}</div>
+      <div>${s.title}</div>
+    </div>
+  `).join('');
+  wrap.querySelectorAll('.walk-step').forEach(el => {
+    el.addEventListener('click', () => { currentStep = +el.dataset.i; renderAll(); });
+  });
+}
+
+function renderDetail() {
+  const s = STEPS[currentStep];
+  document.getElementById('walkDetail').innerHTML = `
+    <span class="walk-tag ${s.tagClass}">${s.tag}</span>
+    <h3>${s.title}</h3>
+    <p class="desc">${s.desc}</p>
+    <div class="walk-meta">
+      <div class="item">
+        <div class="label">File</div>
+        <div class="value">${s.file}</div>
+      </div>
+      <div class="item">
+        <div class="label">Action type</div>
+        <div class="value">${s.type}</div>
+      </div>
+    </div>
+    <pre class="code-block">${s.code}</pre>
+    <div class="walk-controls">
+      <button id="prevBtn">← Previous</button>
+      <button id="playBtn" class="primary">${playing ? '⏸ Pause' : '▶ Play'}</button>
+      <button id="nextBtn">Next →</button>
+      <span class="progress">${currentStep + 1} / ${STEPS.length}</span>
+    </div>
+  `;
+  document.getElementById('prevBtn').onclick = () => { stopPlay(); currentStep = (currentStep - 1 + STEPS.length) % STEPS.length; renderAll(); };
+  document.getElementById('nextBtn').onclick = () => { stopPlay(); currentStep = (currentStep + 1) % STEPS.length; renderAll(); };
+  document.getElementById('playBtn').onclick = () => { playing ? stopPlay() : startPlay(); };
+}
+
+function renderAll() { renderSteps(); renderDetail(); }
+function startPlay() {
+  playing = true;
+  renderDetail();
+  playTimer = setInterval(() => {
+    currentStep = (currentStep + 1) % STEPS.length;
+    renderAll();
+  }, 3500);
+}
+function stopPlay() {
+  playing = false;
+  if (playTimer) clearInterval(playTimer);
+  playTimer = null;
+  renderDetail();
+}
+renderAll();
+
+/* ─────────────────────────  Code Map data  ───────────────────────── */
+const REPO = [
+  {
+    name: 'agent_hub/',
+    role: 'Agent implementations',
+    summary: 'All agents inherit from BaseAgent and implement a single step(state) method that returns one Action. Agents never touch the filesystem or call tools — they describe what they want done and the runtime executes it.',
+    files: [
+      ['base_agent.py',     'BaseAgent abstract class with the step(state) → Action contract.'],
+      ['state.py',          'AgentState dataclass: task, full event history, metadata, devbox handle.'],
+      ['planning_agent.py', 'Reads task + rules + code intel, returns a PlanAction with steps and target files.'],
+      ['coding_agent.py',   'Generates code edits and returns WriteFileAction. Used both for the initial fix and for retry-after-fail attempts.'],
+      ['review_agent.py',   'Builds the PR description from the final diff and returns a CreatePRAction.'],
+      ['codeact_agent.py',  'Generalist that combines plan + code + test in one loop. Used for simple tasks where a full blueprint is overkill.'],
+      ['browser_agent.py',  'Stub for web research / API doc lookups. Returns BrowseAction.'],
+      ['micro_agents/',     'YAML-configured lightweight specialists for narrow tasks like dependency bumps or doc generation.'],
+    ]
+  },
+  {
+    name: 'orchestrator/',
+    role: 'Blueprint engine',
+    summary: 'LangGraph-based orchestrator that runs blueprints. A blueprint is a graph that alternates LLM nodes with deterministic gate nodes — the graph guarantees the gates run, the LLM cannot skip them.',
+    files: [
+      ['escalation.py',                  'Tier 3 escalation logic: emit HumanInterventionAction, open draft PR, pause devbox.'],
+      ['blueprints/_common.py',          'Shared graph helpers: verify_files_exist, retry counters, gate wiring.'],
+      ['blueprints/bug_fix.py',          'planning → verify → coding → tier1 → tier2 → review. The canonical example.'],
+      ['blueprints/feature_delivery.py', 'planning → coding → coding → review for larger surface area changes.'],
+      ['blueprints/refactor.py',         'Same shape as bug_fix but with refactor-specific prompts.'],
+      ['blueprints/dependency_upgrade.py', 'Micro-agent only — no LLM planning, deterministic version bumps gated by tier 2 tests.'],
+    ]
+  },
+  {
+    name: 'event_stream/',
+    role: 'The contract',
+    summary: 'OpenDevin-style append-only log of typed Action / Observation events. Every cross-component interaction flows through here. Replay an event stream and you replay the task exactly.',
+    files: [
+      ['stream.py',       'EventStream class — append-only log with subscribe/replay support.'],
+      ['actions.py',      'Typed Pydantic models: BashAction, WriteFileAction, ReadFileAction, BrowseAction, IPythonAction, AgentDelegateAction, HumanInterventionAction, CreatePRAction.'],
+      ['observations.py', 'Typed Pydantic models: BashObservation, FileWriteObservation, FileReadObservation, BrowserObservation, ErrorObservation, CIObservation, DelegationObservation.'],
+    ]
+  },
+  {
+    name: 'runtime/',
+    role: 'Sandboxed execution',
+    summary: 'Devbox abstraction for executing actions in isolation. v1 ships LocalDevbox (subprocess on the host); v2 swaps in DockerDevbox behind the same ABC. Workspace mounted at /opt/workspace, no host network, no prod credentials.',
+    files: [
+      ['sandbox_manager.py', 'Devbox lifecycle: create, mount workspace, tear down. Supports parallel devboxes per task.'],
+      ['local_devbox.py',    'v1 implementation — runs commands as subprocess on host. NOT safe against malicious agent output.'],
+      ['bash_runtime.py',    'Executes BashAction inside a devbox, captures stdout/stderr/exit code into BashObservation.'],
+      ['ipython_runtime.py', 'Executes IPythonAction (interactive Python) inside a devbox.'],
+      ['browser_runtime.py', 'Stub for BrowserGym-based web automation, executes BrowseAction.'],
+    ]
+  },
+  {
+    name: 'validation/',
+    role: '3-tier gates',
+    summary: 'Deterministic validation gates. Pure Python, no LLM calls inside. The blueprint graph wires them in order — they cannot be skipped, and there is no override flag.',
+    files: [
+      ['tier1_static.py',  'ruff (5s) + mypy (10s). On fail: LLM gets 1 fix attempt. Returns LinterPassedObservation or LinterFailedObservation.'],
+      ['tier2_tests.py',   'Selective pytest run (120s budget). On fail: up to 2 fix attempts before tier 3.'],
+      ['tier3_escalate.py', 'Final stop: emits HumanInterventionAction, opens draft PR with failing CI attached, pauses devbox so engineer can inspect.'],
+    ]
+  },
+  {
+    name: 'code_intelligence/',
+    role: 'Repo understanding',
+    summary: 'Indexes the whole repo so coding agents do not hallucinate file paths, imports, or call sites. Function-level chunks with metadata, embedded into a vector store.',
+    files: [
+      ['indexer.py',      'Top-level orchestration — change detection + parse + chunk + embed + upsert.'],
+      ['parser.py',       'Currently Python ast only. Tree-sitter integration planned for TS / Ruby / Go / Java.'],
+      ['chunker.py',      'Function-level chunking with metadata (file, function, imports, deps, owner_team).'],
+      ['embedder.py',     'Hash-bucket fallback by default; AnthropicEmbedder / OpenAIEmbedder when env vars set.'],
+      ['vector_store.py', 'In-memory vector store for v1. Qdrant client planned for v2.'],
+      ['rules_loader.py', 'Loads the nearest .agent-rules file relative to the file being edited. Per-directory standards beats global prompts.'],
+    ]
+  },
+  {
+    name: 'tools/',
+    role: 'Action skill layer',
+    summary: 'Helpers that agents call to construct Actions. They never execute anything themselves — they return typed Action objects that the orchestrator hands to the runtime.',
+    files: [
+      ['agent_skills/file_ops.py',  'read_file / write_file helpers — return ReadFileAction / WriteFileAction.'],
+      ['agent_skills/shell_ops.py', 'Shell helpers — return BashAction with the right cwd and env.'],
+      ['agent_skills/git_ops.py',   'git status / diff / branch helpers wrapped as BashActions.'],
+      ['agent_skills/search_ops.py', 'search_code(query) — queries the code_intelligence vector store.'],
+      ['mcp_servers/',              'Stub MCP client registry. Real GitLab / Jira / Slack / AWS / Terraform integrations are v2.'],
+    ]
+  },
+  {
+    name: 'memory/',
+    role: 'State + knowledge',
+    summary: 'Two distinct kinds of memory: per-task state held by LangGraph, and cross-task knowledge persisted in a vector store.',
+    files: [
+      ['short_term.py', 'LangGraph state checkpointing. Holds full event stream, current diffs, test results.'],
+      ['long_term.py',  'Cross-task memory (stub in v1). Writes on PR merge, on substantive review comment, on resolved escalation.'],
+    ]
+  },
+  {
+    name: 'llm/',
+    role: 'Model client layer',
+    summary: 'Pluggable LLM client. Without an API key the gateway falls back to StubLLMClient — every test runs without hitting the network.',
+    files: [
+      ['client.py', 'LLMClient ABC plus AnthropicClient (real) and StubLLMClient (deterministic stub for tests).'],
+      ['config.py', 'Loads config/llm.yaml: default_model, planning_model, fast_model, embedding_model.'],
+    ]
+  },
+  {
+    name: 'gateway/',
+    role: 'FastAPI surface',
+    summary: 'The HTTP entrypoint. Receives task submissions, exposes the event stream, lists available blueprints. No auth in v1 — add OAuth before exposing publicly.',
+    files: [
+      ['app.py',              'FastAPI app factory and middleware setup.'],
+      ['models.py',           'Pydantic request/response models for the API.'],
+      ['task_runner.py',      'Background task runner: builds EventStream + Devbox + blueprint, kicks off the graph.'],
+      ['routes/tasks.py',     'POST /tasks (submit), GET /tasks/{id} (status).'],
+      ['routes/events.py',    'GET /tasks/{id}/events — stream the per-task event log.'],
+      ['routes/blueprints.py', 'GET /blueprints — list available blueprint names.'],
+    ]
+  },
+  {
+    name: 'observability/',
+    role: 'Tracing + metrics',
+    summary: 'Structured logging and tracing per agent step. Token usage tracked per task and per agent. LangSmith + OTel exporters when configured.',
+    files: [
+      ['tracer.py',       'Structured tracer (structlog). Spans per agent.step() with task_id, agent name, action type.'],
+      ['token_counter.py', 'Per-task and per-agent token usage tracking.'],
+    ]
+  },
+  {
+    name: 'tests/',
+    role: 'Verification',
+    summary: 'Unit tests run with no external services. Integration tests exercise the full bug_fix blueprint against a fixture repo using StubLLMClient — no Anthropic key required.',
+    files: [
+      ['unit/test_event_stream.py',     'Stream append + replay + subscribe semantics.'],
+      ['unit/test_rules_loader.py',     'Nearest .agent-rules resolution from a leaf file.'],
+      ['unit/test_validation_tier1.py', 'tier1 gate runs ruff/mypy and emits the right observation type.'],
+      ['integration/',                  'Full blueprint runs against a fixture repo with StubLLMClient.'],
+    ]
+  },
+  {
+    name: 'config/',
+    role: 'Static configuration',
+    summary: 'Configuration files loaded at startup. The model assignment lives here so swapping providers does not require code changes.',
+    files: [
+      ['llm.yaml', 'default_model · planning_model · fast_model · embedding_model. Loaded by llm/config.py.'],
+    ]
+  },
+  {
+    name: 'infra/',
+    role: 'Deployment',
+    summary: 'Container + orchestration definitions. v1 ships docker-compose for local dev; k8s + terraform for v2.',
+    files: [
+      ['Dockerfile',        'Image for the gateway + worker process.'],
+      ['docker-compose.yml', 'Local stack: gateway, vector store (planned), observability backends.'],
+    ]
+  },
+  {
+    name: 'docs/',
+    role: 'Reference',
+    summary: 'API docs + this visual guide. Authoritative architecture spec lives in CLAUDE.md at the repo root, not here.',
+    files: [
+      ['API.md',          'Endpoint reference with curl + Python examples for every route.'],
+      ['visual_guide.html', 'You are here.'],
+    ]
+  },
+  {
+    name: '(root)',
+    role: 'Top-level files',
+    summary: 'Spec, plan, dependencies and the README. Read CLAUDE.md before touching any code.',
+    files: [
+      ['CLAUDE.md',         'Authoritative architectural spec + working rules. Read this first.'],
+      ['Plan.md',           'Notes on Stripe Minions — the inspiration for the blueprint engine.'],
+      ['README.md',         'Quickstart, architecture diagram, environment variables, known v1 limitations.'],
+      ['requirements.txt',  'Pinned Python deps.'],
+      ['pyproject.toml',    'Build config + tool configuration (ruff, mypy, pytest).'],
+      ['.env.example',      'Template for ANTHROPIC_API_KEY, LLM_CONFIG_PATH, EMBEDDING_PROVIDER, etc.'],
+    ]
+  },
+];
+
+/* render tree */
+function renderTree(filter = '') {
+  const f = filter.toLowerCase().trim();
+  const body = document.getElementById('treeBody');
+  body.innerHTML = REPO.map((folder, fi) => {
+    const matchedFiles = folder.files.filter(([name]) => !f || name.toLowerCase().includes(f) || folder.name.toLowerCase().includes(f));
+    if (f && matchedFiles.length === 0 && !folder.name.toLowerCase().includes(f)) return '';
+    const open = !!f;
+    return `
+      <div class="tree-node">
+        <div class="tree-folder ${open ? 'open' : ''}" data-folder="${fi}">
+          <span class="arrow">▶</span>
+          <span class="icon">▤</span>
+          <span>${folder.name}</span>
+        </div>
+        <div class="tree-children">
+          ${matchedFiles.map(([name]) => `
+            <div class="tree-file" data-folder="${fi}" data-file="${name}">
+              <span class="icon">∙</span>${name}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  body.querySelectorAll('.tree-folder').forEach(el => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      el.classList.toggle('open');
+      body.querySelectorAll('.tree-folder').forEach(o => o.classList.remove('selected'));
+      body.querySelectorAll('.tree-file').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      showFolder(+el.dataset.folder);
+    });
+  });
+  body.querySelectorAll('.tree-file').forEach(el => {
+    el.addEventListener('click', e => {
+      e.stopPropagation();
+      body.querySelectorAll('.tree-folder').forEach(o => o.classList.remove('selected'));
+      body.querySelectorAll('.tree-file').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      showFile(+el.dataset.folder, el.dataset.file);
+    });
+  });
+}
+
+function showFolder(fi) {
+  const folder = REPO[fi];
+  document.getElementById('detail').innerHTML = `
+    <div class="breadcrumb"><span>${folder.name}</span></div>
+    <h2>${folder.name}</h2>
+    <div class="role">${folder.role}</div>
+    <div class="summary">${folder.summary}</div>
+    <h3>Contents</h3>
+    <div class="file-list">
+      ${folder.files.map(([name, desc]) => `
+        <div class="file-item" data-file="${name}">
+          <div class="name">${name}</div>
+          <div class="desc">${desc}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  document.querySelectorAll('#detail .file-item').forEach(el => {
+    el.addEventListener('click', () => showFile(fi, el.dataset.file));
+  });
+}
+
+function showFile(fi, fname) {
+  const folder = REPO[fi];
+  const file = folder.files.find(([n]) => n === fname);
+  if (!file) return;
+  const [name, desc] = file;
+  document.getElementById('detail').innerHTML = `
+    <div class="breadcrumb">${folder.name} <span>/ ${name}</span></div>
+    <h2>${name}</h2>
+    <div class="role">${folder.role}</div>
+    <div class="summary">${desc}</div>
+    <h3>Folder context</h3>
+    <p style="font-size:13.5px;color:var(--text-dim);line-height:1.7">${folder.summary}</p>
+    <h3>Sibling files</h3>
+    <div class="file-list">
+      ${folder.files.filter(([n]) => n !== name).map(([n, d]) => `
+        <div class="file-item" data-file="${n}">
+          <div class="name">${n}</div>
+          <div class="desc">${d}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  document.querySelectorAll('#detail .file-item').forEach(el => {
+    el.addEventListener('click', () => showFile(fi, el.dataset.file));
+  });
+}
+
+renderTree();
+document.getElementById('treeSearch').addEventListener('input', e => renderTree(e.target.value));
+</script>
+
+</body>
+</html>

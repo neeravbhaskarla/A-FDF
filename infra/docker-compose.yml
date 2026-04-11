@@ -1,0 +1,58 @@
+# Enterprise Agentic SDLC Framework — infra
+#
+# v1 is single-process and runs without docker-compose:
+#
+#   pip install -r requirements.txt
+#   export ANTHROPIC_API_KEY=sk-ant-...
+#   uvicorn gateway.app:app --reload --port 8000
+#
+# The services below are commented out because v1 uses an in-memory
+# EventStream + in-memory VectorStore. Uncomment and `docker-compose up`
+# once the v2 upgrades land (real Qdrant + Postgres-backed event store).
+#
+# See CLAUDE.md §3.6 (Qdrant vector store) and §3.2 (event stream).
+
+version: "3.9"
+
+services:
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile
+    image: enterprise-agentic:0.1.0
+    command: uvicorn gateway.app:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      LLM_CONFIG_PATH: /app/config/llm.yaml
+    volumes:
+      - ..:/app
+      # Mount the host's docker socket only if/when DockerDevbox is added.
+      # - /var/run/docker.sock:/var/run/docker.sock
+    working_dir: /app
+
+  # --- Deferred v2 services ---
+  # Uncomment when code_intelligence.vector_store switches from in-memory to Qdrant.
+  #
+  # qdrant:
+  #   image: qdrant/qdrant:latest
+  #   ports:
+  #     - "6333:6333"
+  #   volumes:
+  #     - qdrant_data:/qdrant/storage
+  #
+  # postgres:
+  #   image: postgres:16
+  #   environment:
+  #     POSTGRES_DB: agentic
+  #     POSTGRES_USER: agentic
+  #     POSTGRES_PASSWORD: agentic
+  #   ports:
+  #     - "5432:5432"
+  #   volumes:
+  #     - pg_data:/var/lib/postgresql/data
+
+# volumes:
+#   qdrant_data:
+#   pg_data:
