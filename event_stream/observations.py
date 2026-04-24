@@ -131,6 +131,18 @@ class NotImplementedObservation(Observation):
     hint: str = "This surface is stubbed in v1. See CLAUDE.md §3 for the target implementation."
 
 
+from event_stream.observations_java import (  # noqa: E402  (import after base class)
+    AcrTagLookupObservation,
+    CveFinding,
+    GitlabCiLintObservation,
+    MavenObservation,
+    OwaspDepCheckObservation,
+    PomBumpObservation,
+    TerraformObservation,
+    TrivyFinding,
+    TrivyObservation,
+)
+
 AnyObservation = Union[
     FileReadObservation,
     FileWriteObservation,
@@ -143,4 +155,36 @@ AnyObservation = Union[
     TaskAcceptedObservation,
     ErrorObservation,
     NotImplementedObservation,
+    MavenObservation,
+    PomBumpObservation,
+    TrivyObservation,
+    OwaspDepCheckObservation,
+    TerraformObservation,
+    GitlabCiLintObservation,
+    AcrTagLookupObservation,
+]
+
+__all__ = [
+    "AcrTagLookupObservation",
+    "AnyObservation",
+    "BashObservation",
+    "BrowserObservation",
+    "CIObservation",
+    "CreatePRObservation",
+    "CveFinding",
+    "DelegationObservation",
+    "ErrorObservation",
+    "FileReadObservation",
+    "FileWriteObservation",
+    "GitlabCiLintObservation",
+    "LocalDeliveryObservation",
+    "MavenObservation",
+    "NotImplementedObservation",
+    "Observation",
+    "OwaspDepCheckObservation",
+    "PomBumpObservation",
+    "TaskAcceptedObservation",
+    "TerraformObservation",
+    "TrivyFinding",
+    "TrivyObservation",
 ]

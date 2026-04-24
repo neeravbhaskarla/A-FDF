@@ -1,0 +1,27 @@
+# Devbox runtime selection (CLAUDE.md §3.5).
+#
+# v1 defaults to ``local`` so developer boxes can run the full test suite
+# without Docker. Set ``runtime: devbox_docker`` (and build the image at
+# ``infra/devbox/Dockerfile``) to get full sandbox isolation — that path
+# is parallel-tested but not the CI default.
+#
+# The image tag is read at startup by ``runtime/sandbox_manager.py`` so
+# there's exactly one place to bump versions when the toolchain moves.
+
+runtime: local                 # local | devbox_docker
+image_tag: agentic/devbox:latest
+workspace_mount: /opt/workspace
+
+# Network policy for the docker path. ``nvd.nist.gov`` is the *only* host
+# allowed outbound — for OWASP Dependency-Check's NVD refresh. Everything
+# else is blocked by ``--network=none`` and an explicit host allowlist.
+# (v1 just passes --network=none and relies on the pre-seeded NVD cache;
+# the allowlist is the v2 story when we enable scheduled refreshes.)
+allowed_outbound_hosts:
+  - nvd.nist.gov
+
+# Resource ceilings — kept modest so a rogue build can't DoS the host.
+limits:
+  memory: 4g
+  cpus: "2"
+  pids: 512

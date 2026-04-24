@@ -3,9 +3,23 @@
 # the expected surface so v2 can wire real clients.
 
 gitlab_mcp:
-  description: "Branches, PRs, labels, reviewers"
+  description: "Branches, MRs, labels, reviewers, pipelines"
   endpoint: "https://gitlab.example.com/api/v4"
   auth: "token:GITLAB_TOKEN"
+  methods:
+    - create_mr
+    - trigger_pipeline
+    - get_pipeline_status
+    - comment_mr
+
+azure_mcp:
+  description: "Azure Container Registry (read-only in v1)"
+  endpoint: "azure-cli"
+  auth: "managed_identity:agentic-reader"
+  methods:
+    - acr_list_tags       # real v1 impl via `az acr repository show-tags`
+    - acr_get_manifest    # stubbed
+    - acr_delete_tag      # stubbed (mutating — v2 only)
 
 jira_mcp:
   description: "Ticket status, comments, PR linking"

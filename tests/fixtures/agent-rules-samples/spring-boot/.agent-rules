@@ -1,0 +1,39 @@
+# Spring Boot conventions
+
+## Dependency injection
+- Always use constructor injection. No `@Autowired` field injection in new code.
+- Make injected fields `private final`.
+- Exactly one constructor per component — Spring auto-wires it without
+  `@Autowired`, so don't add the annotation either.
+
+## Validation
+- Controllers must annotate request DTOs with `@Valid` and bean-validation
+  constraints (`@NotNull`, `@Size`, `@Pattern`) on the DTO fields.
+- Service layer must not re-validate — trust the controller gate.
+
+## Exception handling
+- Never `catch (Throwable t)` or `catch (Exception e)` at a service boundary.
+  Catch the specific checked exception the call can throw.
+- Translate to a typed `ResponseStatusException` or a project `ApiException`
+  at the controller boundary — services must not import `ResponseStatusException`.
+
+## Logging
+- Use SLF4J (`org.slf4j.LoggerFactory`). Never `System.out.println`.
+- Never log secrets, raw authorization headers, or full request bodies.
+  PII redaction is the caller's responsibility — assume anything in the
+  request is sensitive until proven otherwise.
+
+## Forbidden dependency floor versions
+- `log4j-core`                 >= 2.17.1   (log4shell CVE-2021-44228)
+- `spring-core`                >= 5.3.20   (CVE-2022-22965 "Spring4Shell")
+- `jackson-databind`           >= 2.15.0   (multiple deserialization CVEs)
+- `snakeyaml`                  >= 2.0      (CVE-2022-1471)
+- `commons-text`               >= 1.10.0   (CVE-2022-42889)
+- `bcprov-jdk15on`             >= 1.70     (multiple)
+
+## PR body requirements for vulnerability fixes
+Every pom.xml version bump PR must include:
+1. The CVE id(s) being fixed
+2. Old and new coordinate versions
+3. A link to the NVD advisory
+4. The OWASP Dependency-Check max CVSS before and after the bump

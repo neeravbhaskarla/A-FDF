@@ -53,7 +53,8 @@ def build_graph():
     def test(ctx: BlueprintContext) -> str:
         attempt = ctx.state.retries.tier2_attempts + 1
         res = ctx.tier2.run(ctx.devbox, attempt=attempt)
-        ctx.state.events.append(res.observation)
+        for obs in res.observations:
+            ctx.state.events.append(obs)
         if res.passed:
             return "pass"
         if ctx.state.retries.tier2_attempts >= 2:

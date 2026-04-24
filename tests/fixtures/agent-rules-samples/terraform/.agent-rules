@@ -1,0 +1,42 @@
+# Terraform conventions
+
+## Cloud provider scope
+- **Azure only.** Any `provider "aws" {}` or `provider "google" {}` block
+  is a hard rejection — this org runs on Azure.
+- Use `azurerm` >= 3.100.0. Older versions are missing several hardening
+  defaults we rely on.
+
+## Mandatory tags
+Every resource that supports tags must include a `tags` block with at
+least:
+```hcl
+tags = {
+  env          = var.environment       # dev | staging | prod
+  owner_team   = var.owner_team
+  cost_center  = var.cost_center
+  managed_by   = "terraform"
+}
+```
+A missing `tags` block on a taggable resource is a tier-1 fail.
+
+## Secrets
+- Never inline secrets in `.tf` files. Use `azurerm_key_vault_secret`
+  data sources or variables marked `sensitive = true`.
+- `terraform.tfvars` must not contain production secrets — they live in
+  the environment (`TF_VAR_*`) or in Key Vault.
+
+## Change safety
+- `terraform apply` is **always tier-3 escalated.** The agent may emit a
+  `TerraformAction(command="plan", ...)` and attach the plan output to
+  the PR, but never `apply`. A human runs `apply` after reviewing.
+- Destructive changes (resource deletion or replacement of stateful
+  resources: storage accounts, databases, key vaults) require an
+  explicit `# lifecycle prevent_destroy = false` override comment from
+  the engineer, not the agent.
+
+## Module discipline
+- New resources go inside a module under `modules/`. No resources at the
+  top level of an environment directory — root `.tf` files only
+  instantiate modules and wire providers.
+- Every module must have `variables.tf`, `outputs.tf`, `main.tf`.
+  Missing any of the three is a tier-1 fail.

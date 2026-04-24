@@ -22,14 +22,38 @@ from event_stream.actions import (
     ReadFileAction,
     WriteFileAction,
 )
+from event_stream.actions_java import (
+    GitlabCiLintAction,
+    MavenAction,
+    OwaspDepCheckAction,
+    PomBumpAction,
+    TerraformAction,
+    TrivyScanAction,
+)
 from event_stream.observations import (
     BashObservation,
     CreatePRObservation,
+    ErrorObservation,
     FileReadObservation,
     FileWriteObservation,
     LocalDeliveryObservation,
 )
+from event_stream.observations_java import (
+    GitlabCiLintObservation,
+    MavenObservation,
+    OwaspDepCheckObservation,
+    PomBumpObservation,
+    TerraformObservation,
+    TrivyObservation,
+)
 from runtime.devbox import Devbox
+from runtime.handlers_java import (
+    parse_gitlab_ci_lint,
+    parse_maven_output,
+    parse_owasp_report,
+    parse_terraform_output,
+    parse_trivy_report,
+)
 
 
 class LocalDevbox(Devbox):
@@ -142,6 +166,138 @@ class LocalDevbox(Devbox):
                 stderr=f"Timed out after {action.timeout}s",
                 duration_sec=time.monotonic() - started,
             )
+
+    # ------------------------------------------------------------------ Java / target toolchain
+
+    def _bash(self, command: str, timeout: float, cwd: str | None = None) -> BashObservation:
+        """Shell helper shared by the Java/Maven/Trivy/etc. handlers."""
+        return self.run_bash(BashAction(command=command, timeout=timeout, cwd=cwd))
+
+    def run_maven(self, action: MavenAction) -> MavenObservation:
+        parts = ["mvn", "-B", "-q"]
+        for k, v in action.properties.items():
+            parts.append(f"-D{k}={v}")
+        if action.profiles:
+            parts.append("-P" + ",".join(action.profiles))
+        if action.modules:
+            parts.extend(["-pl", ",".join(action.modules), "-am"])
+        parts.extend(action.goals)
+        obs = self._bash(" ".join(parts), timeout=action.timeout)
+        return parse_maven_output(
+            goals=action.goals,
+            exit_code=obs.exit_code,
+            stdout=obs.stdout + "\n" + obs.stderr,
+            duration_sec=obs.duration_sec,
+        )
+
+    def run_owasp_depcheck(self, action: OwaspDepCheckAction) -> OwaspDepCheckObservation:
+        report_rel = "target/dependency-check-report.json"
+        cmd = (
+            "mvn -B -q org.owasp:dependency-check-maven:check "
+            f"-DfailBuildOnCVSS={action.fail_on_cvss} "
+            "-Dformat=JSON "
+            f"-DjsonOutput={report_rel} "
+            "-DautoUpdate=false"
+        )
+        pom_dir = str(self._resolve(action.pom_path).parent)
+        obs = self._bash(cmd, timeout=180.0, cwd=pom_dir)
+        report_abs = Path(pom_dir) / report_rel
+        result = parse_owasp_report(action.pom_path, report_abs)
+        # Surface stdout when the report is missing (plugin not installed, etc.)
+        if not result.findings and obs.exit_code != 0:
+            result.metadata["mvn_stderr_tail"] = "\n".join(
+                obs.stderr.splitlines()[-10:]
+            ) or "(empty)"
+        return result
+
+    def run_trivy(self, action: TrivyScanAction) -> TrivyObservation:
+        report_rel = f".agentic/trivy-{action.target_kind}.json"
+        full = Path(self.workspace_path) / report_rel
+        full.parent.mkdir(parents=True, exist_ok=True)
+        sev = ",".join(action.severities) or "HIGH,CRITICAL"
+        if action.target_kind == "image":
+            cmd = f"trivy image --format json --severity {sev} --output {report_rel} {action.target}"
+        elif action.target_kind == "fs":
+            cmd = f"trivy fs --format json --severity {sev} --output {report_rel} {action.target}"
+        else:  # config
+            cmd = f"trivy config --format json --severity {sev} --output {report_rel} {action.target}"
+        self._bash(cmd, timeout=180.0)
+        return parse_trivy_report(action.target, full)
+
+    def run_terraform(self, action: TerraformAction) -> TerraformObservation | ErrorObservation:
+        if action.command == "apply":
+            return ErrorObservation(
+                message="terraform apply is tier-3 escalated in v1; emit HumanInterventionAction instead.",
+                error_type="TerraformApplyForbidden",
+                retryable=False,
+            )
+        var_flags = " ".join(f'-var="{k}={v}"' for k, v in action.vars.items())
+        if action.command == "fmt":
+            cmd = "terraform fmt -check -diff"
+        elif action.command == "init":
+            cmd = "terraform init -no-color -input=false"
+        elif action.command == "validate":
+            cmd = "terraform validate -no-color"
+        else:  # plan
+            cmd = f"terraform plan -no-color -input=false -out=tfplan.bin {var_flags}".strip()
+        cwd = str(self._resolve(action.cwd))
+        obs = self._bash(cmd, timeout=180.0, cwd=cwd)
+        return parse_terraform_output(
+            command=action.command,
+            exit_code=obs.exit_code,
+            stdout=obs.stdout + "\n" + obs.stderr,
+        )
+
+    def run_pom_bump(self, action: PomBumpAction) -> PomBumpObservation | ErrorObservation:
+        from tools.agent_skills import pom_parser
+
+        full = self._resolve(action.pom_path)
+        if not full.exists():
+            return ErrorObservation(
+                message=f"pom.xml not found: {action.pom_path}",
+                error_type="FileNotFoundError",
+                retryable=False,
+            )
+        original = full.read_text(encoding="utf-8")
+        try:
+            doc = pom_parser.load_pom(full)
+            old_version = pom_parser.set_version(
+                doc, action.group_id, action.artifact_id, action.new_version
+            )
+            pom_parser.save(doc)
+        except (LookupError, ValueError) as e:
+            return ErrorObservation(
+                message=str(e),
+                error_type=type(e).__name__,
+                retryable=False,
+            )
+        updated = full.read_text(encoding="utf-8")
+        return PomBumpObservation(
+            pom_path=action.pom_path,
+            group_id=action.group_id,
+            artifact_id=action.artifact_id,
+            old_version=old_version,
+            new_version=action.new_version,
+            diff=pom_parser.diff(original, updated, action.pom_path),
+        )
+
+    def run_gitlab_ci_lint(self, action: GitlabCiLintAction) -> GitlabCiLintObservation:
+        # v1: prefer `glab ci lint` if available, otherwise fall back to a
+        # bare YAML syntax check so the blueprint can still flag broken files.
+        glab_check = self._bash("command -v glab", timeout=5.0)
+        if glab_check.exit_code == 0:
+            obs = self._bash(f"glab ci lint --path {action.ci_file}", timeout=30.0)
+        else:
+            obs = self._bash(
+                f"python3 -c 'import yaml,sys; yaml.safe_load(open(\"{action.ci_file}\"))'",
+                timeout=10.0,
+            )
+        return parse_gitlab_ci_lint(
+            ci_file=action.ci_file,
+            exit_code=obs.exit_code,
+            stdout=obs.stdout,
+            stderr=obs.stderr,
+        )
 
     # ------------------------------------------------------------------ PR (stub)
 

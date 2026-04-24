@@ -130,6 +130,16 @@ class TaskCompletedAction(Action):
     pr_url: str | None = None
 
 
+from event_stream.actions_java import (  # noqa: E402  (import after base class)
+    AcrTagLookupAction,
+    GitlabCiLintAction,
+    MavenAction,
+    OwaspDepCheckAction,
+    PomBumpAction,
+    TerraformAction,
+    TrivyScanAction,
+)
+
 AnyAction = Union[
     ReadFileAction,
     WriteFileAction,
@@ -142,4 +152,11 @@ AnyAction = Union[
     LocalDeliveryAction,
     TaskCreatedAction,
     TaskCompletedAction,
+    MavenAction,
+    PomBumpAction,
+    TrivyScanAction,
+    OwaspDepCheckAction,
+    TerraformAction,
+    GitlabCiLintAction,
+    AcrTagLookupAction,
 ]

@@ -6,13 +6,20 @@ alternating LLM (creative) steps with deterministic (gate) steps.
 
 from collections.abc import Callable
 
-from orchestrator.blueprints import bug_fix, dependency_upgrade, feature_delivery, refactor
+from orchestrator.blueprints import (
+    bug_fix,
+    dependency_upgrade,
+    feature_delivery,
+    pom_vuln_fix,
+    refactor,
+)
 
 BLUEPRINTS: dict[str, Callable] = {
     "bug_fix": bug_fix.build_graph,
     "feature_delivery": feature_delivery.build_graph,
     "dependency_upgrade": dependency_upgrade.build_graph,
     "refactor": refactor.build_graph,
+    "pom_vuln_fix": pom_vuln_fix.build_graph,
 }
 
 

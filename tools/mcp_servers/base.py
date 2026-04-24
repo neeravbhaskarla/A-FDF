@@ -52,7 +52,18 @@ def get_mcp_client(name: str) -> MCPClient:
     configs = _load_configs()
     if name not in configs:
         raise ValueError(f"Unknown MCP server {name!r}. Configured: {list(configs)}")
-    client = StubMCPClient(name)
+    # Typed clients (schema-validating) take precedence over the generic
+    # stub. Lazy-imported so tools/mcp_servers/base.py has no import-cycle
+    # risk and tests can stub the registry without loading every MCP.
+    client: MCPClient
+    if name == "gitlab_mcp":
+        from tools.mcp_servers.gitlab_mcp import GitlabMCPClient
+        client = GitlabMCPClient()
+    elif name == "azure_mcp":
+        from tools.mcp_servers.azure_mcp import AzureMCPClient
+        client = AzureMCPClient()
+    else:
+        client = StubMCPClient(name)
     _REGISTRY[name] = client
     return client
 

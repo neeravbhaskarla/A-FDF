@@ -61,7 +61,8 @@ def build_graph():
         ctx.state.current_node = "test"
         attempt = ctx.state.retries.tier2_attempts + 1
         result = ctx.tier2.run(ctx.devbox, attempt=attempt)
-        ctx.state.events.append(result.observation)
+        for obs in result.observations:
+            ctx.state.events.append(obs)
         if result.passed:
             return "pass"
         if ctx.state.retries.tier2_attempts >= 2:

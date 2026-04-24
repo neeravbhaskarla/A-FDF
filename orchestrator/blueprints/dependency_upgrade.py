@@ -38,7 +38,8 @@ def build_graph():
 
     def test(ctx: BlueprintContext) -> str:
         res = ctx.tier2.run(ctx.devbox, attempt=1)
-        ctx.state.events.append(res.observation)
+        for obs in res.observations:
+            ctx.state.events.append(obs)
         return "pass" if res.passed else "escalate"
 
     def escalation_gate(ctx: BlueprintContext) -> str:

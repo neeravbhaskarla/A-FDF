@@ -15,6 +15,10 @@ _DESCRIPTIONS = {
     "feature_delivery": "Analyze → implement → add_tests → lint → test → escalate/PR.",
     "dependency_upgrade": "Micro-agent-only; no LLM planning. Bumps a pin and runs tests.",
     "refactor": "Stub in v1 — structurally identical to bug_fix.",
+    "pom_vuln_fix": (
+        "Scan pom.xml with OWASP Dependency-Check → triage highest-CVSS → pom_bump → "
+        "Maven static + verify → rescan → local delivery. v1 target-domain blueprint."
+    ),
 }
 
 

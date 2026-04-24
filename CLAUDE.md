@@ -4,424 +4,401 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ---
 
-## 1. Current state — read this first
+## 1. What this is
 
-**This repository is in a design / pre-implementation phase.** There is no application code yet.
-What exists on disk is:
+An **autonomous AI-driven SDLC delivery framework**. Engineers submit a task (bug fix, feature,
+refactor, dependency bump, Maven CVE remediation); specialist agents write code, run validation,
+and deliver a PR or a local folder. This repo is the **v1 backend**. There is no production
+frontend in-tree (the `portal/` directory referenced by `scripts/dev.sh` is not checked in).
 
-```
-.
-├── CLAUDE.md                           ← this file (architectural spec + working rules)
-├── Plan.md                             ← notes on Stripe's "Minions" system (the inspiration)
-├── assets/
-│   ├── high_level_image.png            ← high-level Stripe Minions architecture diagram
-│   ├── overview_image.png              ← tech-stack overview diagram
-│   └── final_arch_image.png            ← target architecture for this project
-└── reading_materials/
-    └── OpenHandsRepo.md                ← reading-order notes for the OpenHands codebase
-```
+The design fuses three influences (see `Plan.md`, `reading_materials/OpenHandsRepo.md`,
+`assets/final_arch_image.png`):
 
-There is **no** `agent_hub/`, `orchestrator/`, `event_stream/`, `runtime/`, `gateway/`, `portal/`,
-`requirements.txt`, `package.json`, `docker-compose.yml`, or test suite yet. Do not try to run
-`pip install`, `docker-compose up`, `pytest`, or `python -m ...` commands — none of them will work
-until the scaffolding described in §3 has been built.
+- **OpenDevin / OpenHands** — append-only event stream + typed actions/observations + sandboxed runtime
+- **Stripe Minions** — blueprints alternating LLM steps with deterministic gates; 3-tier validation
+- **Enterprise coding agent patterns** — code intelligence + pluggable MCP tools
 
-If the user asks you to implement something, your first move should almost always be to **create
-the directory / file** being referenced, not to edit it. Use the Write tool, not Edit.
-
-If the user asks a conceptual question ("how should the event stream work?", "where should X
-live?"), answer from §3 below and from `Plan.md` — that is the authoritative design.
+**The repo is implemented**, not in design phase. The scaffolding described in §3 below exists;
+the §7 limitations list is what remains stubbed.
 
 ---
 
-## 2. Project overview
+## 2. Common commands
 
-Target: an **autonomous AI-driven SDLC delivery framework**. Engineers submit feature requests,
-bug fixes, or refactors via Slack / GitHub Issues / Jira / CLI, and specialist agents write the
-code, run tests, and open a pull request with a human only in the loop at final review.
+All commands are run from the repo root (`/Users/neeravbhaskarla/AI Research/Enterprise Agentic project`).
 
-The design fuses three influences:
-- **OpenDevin / OpenHands** — event-stream + agent runtime + sandbox isolation
-- **Stripe Minions** — blueprints (LLM steps alternating with deterministic gates), directory-scoped rules, 3-tier validation
-- **Enterprise coding agent patterns** — code intelligence service + MCP tool layer
+### Install
 
-This is not a chatbot. It is intended to be a production engineering system: every agent action
-logged, every tool call sandboxed, nothing merges without a human approval gate.
+```bash
+pip install -r requirements.txt           # runtime deps
+pip install -e ".[dev]"                   # ruff, mypy, pytest, pytest-asyncio
+```
 
-See `Plan.md` and the diagrams in `assets/` for the reference material this design is built from.
+There is no pinned Python version enforced; `pyproject.toml` requires `>=3.11`.
+
+### Run the gateway
+
+```bash
+uvicorn gateway.app:app --reload --port 8000
+# Swagger UI: http://localhost:8000/docs
+# OpenAPI:    http://localhost:8000/openapi.json
+```
+
+Or via the dev script (also starts the portal if present):
+
+```bash
+./scripts/dev.sh              # backend + frontend
+./scripts/dev.sh backend      # backend only (equivalent to uvicorn above)
+BACKEND_PORT=9000 ./scripts/dev.sh backend
+```
+
+Without `ANTHROPIC_API_KEY` set, the gateway degrades to `StubLLMClient` — useful for
+integration testing without burning tokens.
+
+### Submit a task
+
+```bash
+curl -X POST http://localhost:8000/tasks \
+  -H "Content-Type: application/json" \
+  -d '{
+    "description": "Fix off-by-one in pagination.calculate_offset",
+    "repo_path": "/absolute/path/to/target/repo",
+    "branch": "main",
+    "blueprint": "bug_fix",
+    "metadata": {"ticket_id": "JIRA-1234"}
+  }'
+```
+
+Every endpoint is documented with curl + Python examples in `docs/API.md`.
+
+### Tests
+
+```bash
+pytest tests/unit -q                                   # unit tests; no external services
+pytest tests/integration -q                            # integration; needs pytest on PATH
+pytest tests/unit/test_pom_parser.py -q                # single file
+pytest tests/unit -k pom_parser -q                     # by keyword
+pytest tests/integration/test_pom_vuln_fix_blueprint.py -q   # end-to-end pom_vuln_fix
+```
+
+Integration tests drive the `bug_fix` and `pom_vuln_fix` blueprints end-to-end against fixture
+repos using `StubLLMClient` — no API key required. Fixtures live in `tests/conftest.py` and
+`tests/fixtures/`.
+
+### Lint / typecheck
+
+There is no CI self-lint (see comment at top of `pyproject.toml`). Developer-side checks are
+available via the `dev` extra:
+
+```bash
+ruff check .
+mypy .
+```
+
+### Build the devbox image (optional)
+
+The default runtime is `LocalDevbox` (subprocess on the host). For sandboxed execution:
+
+```bash
+docker build -t agentic/devbox:latest infra/devbox/
+```
+
+Then flip `runtime: devbox_docker` in `config/devbox.yaml`. Note: the `DockerDevbox` class is
+**not yet implemented** — `SandboxManager._create_docker_devbox` raises a helpful error
+directing you to build `runtime/docker_devbox.py` against the `Devbox` ABC.
+
+### Environment variables
+
+| Name | Purpose | Default |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | Real Anthropic client; falls back to `StubLLMClient` if unset. | unset |
+| `LLM_CONFIG_PATH` | Override `config/llm.yaml` location. | `config/llm.yaml` |
+| `EMBEDDING_PROVIDER` | `anthropic` / `openai` for real embeddings; else hash-bucket fallback. | unset |
+| `LANGSMITH_API_KEY` | Enables LangSmith export; else stdout. | unset |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | Enables OTel export. | unset |
+| `BACKEND_PORT` / `FRONTEND_PORT` | Overrides for `scripts/dev.sh`. | 8000 / 3000 |
 
 ---
 
-## 3. Target architecture (design reference — not yet built)
+## 3. Architecture — the load-bearing concepts
 
-The rest of this file describes what the codebase should look like once scaffolded. Treat it as
-the **design spec to build toward**, not as a map of existing code.
+Reading order when you need to modify something: **event stream → blueprint graph → devbox →
+validation sub-gates**. Everything else plugs into that spine.
 
-### 3.1 Target repository layout
+### 3.1 Event stream (`event_stream/`)
 
-```
-.
-├── agent_hub/                   ← all agent implementations
-│   ├── base_agent.py            ← abstract Agent with step(state) → Action
-│   ├── codeact_agent.py         ← generalist: plan + code + test
-│   ├── planning_agent.py        ← repo analysis, architecture decisions
-│   ├── coding_agent.py          ← file writes, refactors, test generation
-│   ├── review_agent.py          ← PR description, security, quality checks
-│   ├── browser_agent.py         ← web research, API docs
-│   └── micro_agents/            ← YAML-configured lightweight specialists
-│
-├── orchestrator/                ← blueprint engine (LangGraph)
-│   ├── graph.py
-│   ├── blueprints/              ← feature_delivery, bug_fix, dependency_upgrade, refactor
-│   └── escalation.py
-│
-├── event_stream/                ← OpenDevin-style action/observation log
-│   ├── stream.py                ← append-only event log
-│   ├── actions.py               ← typed Action models
-│   └── observations.py          ← typed Observation models
-│
-├── runtime/                     ← sandboxed execution environment
-│   ├── sandbox_manager.py       ← Docker devbox lifecycle
-│   ├── devbox.py                ← ephemeral container w/ workspace mount
-│   ├── bash_runtime.py
-│   ├── ipython_runtime.py
-│   └── browser_runtime.py       ← BrowserGym-based web automation
-│
-├── code_intelligence/           ← repo understanding service
-│   ├── indexer.py
-│   ├── parser.py                ← tree-sitter, multi-language
-│   ├── chunker.py
-│   ├── embedder.py              ← text-embedding-3-large
-│   ├── vector_store.py          ← Qdrant client
-│   └── rules_loader.py          ← loads nearest .agent-rules file
-│
-├── tools/
-│   ├── agent_skills/            ← file_ops, shell_ops, git_ops, search_ops
-│   └── mcp_servers/             ← gitlab, jira, slack, aws, terraform configs
-│
-├── memory/
-│   ├── short_term.py            ← LangGraph state (per-task)
-│   └── long_term.py             ← Qdrant-backed persistent knowledge
-│
-├── validation/                  ← 3-tier Stripe-style gates
-│   ├── tier1_static.py          ← linters, type checkers (<5s)
-│   ├── tier2_tests.py           ← selective test runner
-│   └── tier3_escalate.py        ← 2-retry cap + human handoff
-│
-├── gateway/                     ← FastAPI API (tasks, agents, events routes)
-├── portal/                      ← Next.js developer UI
-├── observability/               ← LangSmith + OTel + token usage
-├── infra/                       ← docker-compose / k8s / terraform
-└── tests/                       ← unit, integration, evals (SWE-bench-style)
-```
+All communication between agents, runtime, and gates flows through a single per-task
+append-only log. Agents never call tools directly — they return a typed `Action`; the runtime
+executes it and appends the resulting `Observation`. Raw strings never cross this boundary.
 
-### 3.2 Event stream (OpenDevin pattern) — the load-bearing concept
+- Actions are Pydantic models with a `kind` discriminator (`extra="forbid"`). Generic actions
+  live in `event_stream/actions.py`; Java/Maven/IaC actions in `event_stream/actions_java.py`.
+  Both modules re-export through `event_stream/__init__.py`.
+- Observations mirror the same split: `observations.py` + `observations_java.py`.
+- The log itself (`EventStream` in `stream.py`) is in-memory. Every `append()` also calls a
+  `JsonlLogger` hook, so the full event history is persisted to
+  `~/.agentic/logs/<task_id>.jsonl` — readable even if the process crashes.
 
-All communication between agents, tools, and the runtime flows through a single append-only
-event log. Agents never call tools directly; they return typed `Action` objects, the runtime
-executes them, and the resulting `Observation` is appended to the stream.
+### 3.2 Blueprint orchestrator (`orchestrator/`)
 
-```
-Task submitted
-     │
-     ▼
-Event stream (append-only)
-     │
-     ├── Agent reads full history → decides next Action
-     ├── Runtime executes Action → produces Observation
-     └── Observation appended → loop continues
-```
+Blueprints are **LangGraph-shaped, not LangGraph itself**. `orchestrator/graph.py` is a ~110-line
+in-house `StateGraph` with `add_node` / `add_edge` / `add_conditional_edges` / `compile` that
+mirrors LangGraph's API so blueprints can port over when we graduate. This keeps v1 dependency-light.
 
-Every `Action` and `Observation` is a typed Pydantic model. Never pass raw strings across this
-boundary.
+Blueprint nodes alternate between:
 
-**Planned Action types** (`event_stream/actions.py`):
-```
-BashAction, WriteFileAction, ReadFileAction, BrowseAction, IPythonAction,
-AgentDelegateAction, HumanInterventionAction, CreatePRAction
-```
+- **LLM nodes** — call `run_agent_turn(ctx, agent_name)` from `blueprints/_common.py`, which
+  loops `agent.step()` until a terminal action appears (`CreatePR`, `LocalDelivery`,
+  `HumanIntervention`, `TaskCompleted`, or `AgentDelegate`). Includes a loop detector that
+  escalates if the agent emits the same fingerprint 3 times in a row.
+- **Deterministic gates** — pure Python, **no LLM calls**, return a string branch key that
+  routes the graph (`"pass"`, `"fail"`, `"escalate"`).
 
-**Planned Observation types** (`event_stream/observations.py`):
-```
-BashObservation, FileWriteObservation, FileReadObservation, BrowserObservation,
-ErrorObservation, CIObservation, DelegationObservation
-```
+Every blueprint **must** include, in order: `verify_files_exist` → Tier 1 static → Tier 2 tests
+→ escalation decider → PR/delivery. Budgets: Tier 1 = 1 retry, Tier 2 = 2 retries. Exceeding
+either routes to `EscalationDecider`, which emits a `HumanInterventionAction` and pauses the
+devbox (§5).
 
-### 3.3 Agent abstraction
+**Registered blueprints** (`orchestrator/__init__.py::BLUEPRINTS`):
 
-Every agent inherits from `BaseAgent` and implements one method:
+| Blueprint | Entry point | Flow |
+| --- | --- | --- |
+| `bug_fix` | `blueprints/bug_fix.py` | analyze → verify → code → lint → test → PR |
+| `feature_delivery` | `blueprints/feature_delivery.py` | two coding passes between gates |
+| `dependency_upgrade` | `blueprints/dependency_upgrade.py` | micro-agent driven |
+| `refactor` | `blueprints/refactor.py` | planning → coding → review |
+| `pom_vuln_fix` | `blueprints/pom_vuln_fix.py` | scan → triage → bump → verify → rescan → MR |
 
-```python
-class BaseAgent:
-    def step(self, state: AgentState) -> Action:
-        """
-        state.events    — full event history (actions + observations)
-        state.task      — original task description
-        state.metadata  — repo path, branch, ticket id, etc.
+Note: `gateway/models.py::BlueprintName` only lists the first four — `pom_vuln_fix` is registered
+in the orchestrator but not yet in the API's `Literal`. The API rejects it until that's fixed.
 
-        Returns exactly one Action. Orchestrator executes it, appends the
-        Observation, and calls step() again.
-        """
-        raise NotImplementedError
-```
+### 3.3 Agents (`agent_hub/`)
 
-The outer loop:
-```python
-while not done:
-    action = agent.step(state)
-    observation = runtime.execute(action)
-    state.events.append((action, observation))
-    if isinstance(action, (HumanInterventionAction, CreatePRAction)):
-        break
-```
+Every agent inherits `BaseAgent` and implements one method: `step(state: AgentState) -> Action`.
+Agents **must not** touch the filesystem, spawn processes, or call tools directly — they return
+an `Action` describing what should happen and the runtime executes it. This keeps agents
+unit-testable and execution auditable.
 
-Agents **must not** call tools, open files, spawn processes, or touch the filesystem from inside
-`step()`. If `step()` needs to do something, it returns an Action describing that thing. This is
-what keeps agents testable and execution auditable.
+Five agents are plumbed into `TaskRunner`: `planning_agent`, `coding_agent`, `review_agent`,
+`codeact_agent`, `browser_agent`. Models come from `config/llm.yaml` with per-agent overrides.
 
-### 3.4 Blueprint orchestrator (Stripe Minions pattern)
+### 3.4 Runtime (`runtime/`)
 
-Blueprints are LangGraph graphs that alternate LLM (creative) steps with deterministic (gate)
-steps. **The LLM does not choose whether a gate runs — the graph mandates it.** This is the
-core Minions insight.
+The `Devbox` ABC (`runtime/devbox.py`) is the single execution boundary. Two concrete runtimes:
 
-```python
-# orchestrator/blueprints/bug_fix.py (sketch)
-def build_bug_fix_graph():
-    g = StateGraph(AgentState)
-    g.add_node("analyze",         planning_agent.step)       # LLM
-    g.add_node("verify_files",    verify_files_exist)        # gate
-    g.add_node("code",            coding_agent.step)         # LLM
-    g.add_node("lint",            run_linter_gate)           # gate
-    g.add_node("fix_lint",        coding_agent.step)         # LLM
-    g.add_node("test",            run_tests_gate)            # gate
-    g.add_node("fix_tests",       coding_agent.step)         # LLM (max 2 attempts)
-    g.add_node("escalate_or_pr",  escalation_gate)           # gate
-    g.add_node("create_pr",       review_agent.step)         # LLM
-    # edges wire them in order
-    return g.compile()
-```
+- **`LocalDevbox`** (default) — clones the target repo into a tempdir, runs subprocesses on the
+  host. **Not safe against malicious agent output.** Good for dev + tests.
+- **`DockerDevbox`** — not yet in the tree. `SandboxManager` has the hook; `infra/devbox/Dockerfile`
+  is ready (JDK 21, Maven 3.9, Terraform, Trivy, OWASP DC CLI, Azure CLI, Python 3.11; runs as
+  UID 1000; network-blocked except NVD).
 
-### 3.5 Runtime sandbox
+`Devbox.execute(action)` dispatches on action type to `read_file`/`write_file`/`run_bash`/
+`run_maven`/`run_trivy`/`run_owasp_depcheck`/`run_terraform`/`run_gitlab_ci_lint`/`run_pom_bump`/
+`create_pr`/`deliver_local`. Base class returns `NotImplementedObservation` for unimplemented
+handlers so a blueprint running on a bare `Devbox` short-circuits to escalation instead of crashing.
 
-Every agent task runs inside an ephemeral Docker container (devbox) that:
-- Mounts the repo workspace at `/opt/workspace`
-- Has **no** host network access
-- Has **no** production credentials (sandbox/test keys only)
-- Is torn down after the task completes
-- Uses the same toolchain versions as human engineers
+The Java/Maven/Trivy/Terraform output parsers live in `runtime/handlers_java.py` — pulled out
+of `local_devbox.py` to keep files under the §11 400-line cap and to let them be unit-tested in
+isolation (see `tests/unit/test_*_parser.py`).
 
-Usage pattern:
-```python
-async with SandboxManager.create_devbox(repo_path, branch) as devbox:
-    result = await devbox.run_bash("pytest tests/api/ -x -q")
-```
+### 3.5 Validation (`validation/`)
 
-Multiple devboxes can run in parallel — each task gets its own isolated environment. Adapted
-directly from OpenDevin's container isolation model.
+Tier 1 and Tier 2 are **project-type dispatchers**, not single linters. `tier1_static.py` and
+`tier2_tests.py` call `detect_project_type(workspace)` (in `project_type.py`) to decide which
+sub-gates fire. Sub-gates live in `validation/sub_gates/`:
 
-### 3.6 Code intelligence service
+| Sub-gate | Tier | Trigger |
+| --- | --- | --- |
+| `MavenStaticSubGate` | 1 | `pom.xml` anywhere in workspace |
+| `TerraformStaticSubGate` | 1 | any `*.tf` file |
+| `TrivyConfigStaticSubGate` | 1 | Terraform or Dockerfile present |
+| `GitlabCiStaticSubGate` | 1 | `.gitlab-ci.yml` in root |
+| `MavenVerifyTestsSubGate` | 2 | `pom.xml` anywhere |
 
-Indexes the whole repo so coding agents don't hallucinate file paths, imports, or call sites.
+A workspace with both a Dockerfile and `.tf` files runs both `TerraformStaticSubGate` and
+`TrivyConfigStaticSubGate` (deduped). A workspace with no detected project kind returns
+`passed=True` with zero observations — vacuously true.
 
-```
-Git repo
-  → change detector (only re-index changed files)
-  → tree-sitter parser (Python, TS, Ruby, Go, Java)
-  → function-level chunker + metadata
-  → text-embedding-3-large
-  → Qdrant upsert
-```
+**Adding a new sub-gate**: implement `StaticSubGate` or `TestSubGate` from
+`validation/sub_gates/base.py`, register it in the `_STATIC_GATES` / `_TEST_GATES` dict in
+`tier1_static.py` / `tier2_tests.py`.
 
-Metadata stored per chunk (indicative):
-```json
-{
-  "file_path": "src/payments/processor.py",
-  "function_name": "process_refund",
-  "imports": ["stripe", "redis", "postgres"],
-  "dependencies": ["validate_amount", "log_transaction"],
-  "test_files": ["tests/unit/test_processor.py"],
-  "owner_team": "payments",
-  "language": "python"
-}
-```
+### 3.6 Permission gate (`runtime/permissions.py`)
 
-Agents query it via `tools/agent_skills/search_ops.py::search_code(...)`.
+Every `Action` passes through `check(action, allowed_tools)` before the devbox runs it.
+Four-step Vodale-style flow, non-interactive variant:
 
-### 3.7 Directory-scoped rules (Stripe pattern)
+1. **Safe-command allowlist** → ALLOW (read-only `ls`, `cat`, `grep`, etc.)
+2. **Hard-deny patterns** → DENY (`rm -rf /`, fork bombs, etc.) — never executes.
+3. **Allowed-tools fingerprint list** → ALLOW (from `ProjectConfig.allowed_tools`).
+4. **Otherwise** → ESCALATE (returns `ErrorObservation(retryable=True)`; the blueprint's
+   escalation path converts this into a `HumanInterventionAction`).
 
-Rather than stuffing the whole organization's coding standards into every prompt, load rules
-from the nearest `.agent-rules` file relative to the file being edited:
+To approve an escalated tool: add its fingerprint to `./.agentic/config.json` `allowed_tools`,
+then `POST /commands/resume` with the task_id.
 
-```
-src/payments/.agent-rules   → "Always use idempotency keys. Never log raw card data."
-src/infra/.agent-rules      → "All changes require a Terraform plan. No direct API calls."
-src/frontend/.agent-rules   → "Use React Query for data. Never fetch in useEffect."
-```
+### 3.7 Config (`config/`)
 
-`code_intelligence/rules_loader.py` is responsible for locating and injecting the nearest rules
-at each `step()`.
+Two-level typed Pydantic config (`config/loader.py`):
 
-### 3.8 Multi-agent delegation
+- **Global** — `~/.agentic/config.json`: log_dir, default_model, MCP servers, theme, verbose
+- **Project** — `./.agentic/config.json`: allowed_tools, cumulative USD cost, task history
 
-Agents can hand subtasks to specialists via `AgentDelegateAction`. The orchestrator intercepts
-it, runs the target agent to completion in the same devbox, and injects the result as a
-`DelegationObservation` into the caller's event stream.
+Both read/written atomically (tempfile + `os.replace`). `config/llm.yaml` is the per-agent
+model map. `config/devbox.yaml` is the sandbox runtime selection (local vs docker).
 
-Delegation rules:
-- Max depth: 2 (root → specialist → micro-agent)
-- Browser agent cannot delegate to coding agent
-- Planning agent can delegate to any specialist
-- All delegation events are logged in the event stream
+### 3.8 LLM plumbing (`llm/`)
+
+`LLMClient` ABC with two implementations: `AnthropicClient` (real API) and `StubLLMClient`
+(canned responses keyed on prompt substrings — see `tests/conftest.py` for the stub wiring
+pattern). `TaskRunner` picks `AnthropicClient` if `ANTHROPIC_API_KEY` is set, else the stub.
+
+### 3.9 Gateway (`gateway/`)
+
+FastAPI app. `TaskStore` (in-memory, thread-safe) owns `TaskRecord`s; `TaskRunner` runs each
+blueprint in a daemon thread. Routes:
+
+- `POST /tasks` — submit a task (returns `task_id`)
+- `GET /tasks/{id}` — status + current node
+- `GET /tasks/{id}/events?since=<seq>` — incremental event stream
+- `GET /blueprints` / `GET /agents` / `GET /health` / `GET /health/ready`
+- `POST /commands/{name}` — slash commands (`/help`, `/cost`, `/resume`, `/doctor`, `/compact`,
+  `/config`) defined in `gateway/commands.py`
+
+### 3.10 Observability (`observability/`)
+
+- `tracer.py` — structlog-based span tracer; no-ops unless LangSmith/OTel env vars are set.
+- `token_counter.py` + `cost_calculator.py` — per-task input/output/cache tokens + USD.
+- `jsonl_logger.py` — per-task event log at `~/.agentic/logs/<task_id>.jsonl`.
+
+### 3.11 Code intelligence (`code_intelligence/`)
+
+Parser/chunker/embedder/indexer plumbed with Python stdlib `ast` (Python only) and a new
+`java_parser.py` for Spring Boot AST via `javalang`. Vector store is in-memory; embedder is a
+hash-bucket fallback unless `EMBEDDING_PROVIDER` is set.
 
 ---
 
-## 4. Validation rules (non-negotiable once built)
-
-Hard rules enforced by the graph, not suggestions to the LLM:
-
-| Gate | Tool | Budget | Fail behaviour |
-|------|------|--------|----------------|
-| Tier 1: linter     | ESLint / mypy / Rubocop / golangci-lint | 5s   | LLM gets 1 fix attempt |
-| Tier 1: type check | tsc / mypy                              | 10s  | LLM gets 1 fix attempt |
-| Tier 2: tests      | pytest / jest / rspec (affected only)   | 120s | LLM gets 2 fix attempts |
-| Tier 3: escalate   | —                                       | —    | Emit `HumanInterventionAction`, stop |
-
-On Tier 3 escalation: partial work is committed to a **draft** PR with failing CI output
-attached, the assigned engineer gets a Slack notification, and the devbox is **paused** (not
-destroyed) so the engineer can inspect it.
-
-PR creation requires Tier 1 and Tier 2 passing. There is no override flag. Ever.
-
----
-
-## 5. Memory
-
-- **Short-term (per task):** LangGraph state with built-in checkpointing. Holds the full event
-  stream, current diffs, test results, linter output. Do not build custom state management.
-- **Long-term (cross-task):** Qdrant collection `agent_knowledge`. Write to it when a PR merges,
-  when a human leaves a substantive review comment (extract and store), or when an escalation is
-  resolved (store the resolution pattern). Content: ADRs, past bug-fix patterns, team-specific
-  conventions, frequently used code patterns.
-
----
-
-## 6. MCP servers (planned tool surface)
-
-| Server | Purpose |
-|--------|---------|
-| `gitlab_mcp`     | Branches, PRs, labels, reviewers |
-| `jira_mcp`       | Ticket status, comments, PR linking |
-| `slack_mcp`      | Escalation notifications, PR summaries |
-| `aws_mcp`        | Query CloudWatch for error context |
-| `kubernetes_mcp` | Pod health, deployment status |
-| `terraform_mcp`  | Infra changes (never direct cloud API calls) |
-
-Agents access MCP tools through the `AgentSkills` interface — they return an `Action` subclass,
-not a direct MCP call.
-
----
-
-## 7. LLM configuration (planned — `config/llm.yaml`)
-
-```yaml
-default_model:    claude-sonnet-4-6         # coding + review agents
-planning_model:   claude-opus-4-6           # planning agent (higher reasoning)
-fast_model:       claude-haiku-4-5-20251001 # micro-agents + simple lookups
-embedding_model:  text-embedding-3-large
-```
-
-Event-stream summarization kicks in at 80% of the context window. The summarizer preserves **all
-file diffs and test results in full** and only compresses reasoning steps.
-
----
-
-## 8. Observability
-
-LangSmith traces + OpenTelemetry spans per agent step. Structured tracer, not `print()`:
-
-```python
-from observability.langsmith_tracer import tracer
-
-with tracer.start_span("coding_agent.step") as span:
-    span.set_attribute("task_id", state.metadata.task_id)
-    span.set_attribute("agent", "coding_agent")
-    action = agent.step(state)
-    span.set_attribute("action_type", type(action).__name__)
-```
-
-Token usage is logged per task and per agent.
-
----
-
-## 9. Security constraints (apply to every agent, every task)
-
-- Agents run in Docker containers with no host network access
-- No access to production databases, secrets, or real API keys (sandbox creds only)
-- All file writes scoped to `/opt/workspace` — no writes outside the mount
-- MCP server calls are rate-limited and logged
-- `HumanInterventionAction` is for escalation, **not** for getting a human to perform an action
-  the agent cannot — that would bypass the audit trail
-- PR creation requires Tier 1 + Tier 2 passing; there is no override
-
----
-
-## 10. Task → blueprint mapping
+## 4. Task → blueprint mapping
 
 | Task | Blueprint | Typical agents |
-|------|-----------|----------------|
-| "Fix bug in X"          | `bug_fix`            | planning → coding → review |
-| "Add feature Y"         | `feature_delivery`   | planning → coding → coding → review |
-| "Upgrade dependency Z"  | `dependency_upgrade` | micro-agent (no LLM planning) |
-| "Refactor module M"     | `refactor`           | planning → coding → review |
-| "Generate docs for API" | `doc_generation`     | micro-agent |
-| "Patch config value"    | `config_patching`    | micro-agent |
+| --- | --- | --- |
+| "Fix bug in X" | `bug_fix` | planning → coding → review |
+| "Add feature Y" | `feature_delivery` | planning → coding → coding → review |
+| "Upgrade dependency Z" | `dependency_upgrade` | micro-agent (no LLM planning) |
+| "Refactor module M" | `refactor` | planning → coding → review |
+| "Patch CVEs in pom.xml" | `pom_vuln_fix` | planning (triage) → coding (bump) → review |
 
 ---
 
-## 11. Working rules for Claude Code in this repo
+## 5. Hard rules (enforced by the graph, not by the LLM)
 
-**While the repo is in design phase (current state):**
-- Do not invent commands. There is no `pip install`, no test suite, no build. Say so plainly
-  when asked to run one.
-- When asked to "implement X," your first action is usually to **scaffold** — create the
-  directory and the file. Use Write, not Edit.
-- When writing the first pass of a module, stay faithful to §3. If you need to deviate,
-  flag it to the user before going ahead.
-- Keep individual files under ~400 lines. If a module wants to grow past that, split it into
-  sub-modules or micro-agents.
-- Do not add dependencies without also creating/updating `requirements.txt` (or equivalent)
-  in the same change.
+| Gate | Budget | Fail behaviour |
+| --- | --- | --- |
+| Tier 1: static (`MavenStaticSubGate` / `TerraformStaticSubGate` / `TrivyConfigStaticSubGate` / `GitlabCiStaticSubGate`) | 5–10s | 1 LLM fix attempt |
+| Tier 2: tests (`MavenVerifyTestsSubGate`, caps itself at 120s) | 120s | 2 LLM fix attempts |
+| Tier 3: escalate | — | Emit `HumanInterventionAction`; `devbox.pause()`; stop |
 
-**Once implementation starts, these become hard rules:**
-- Agents do not call tools directly — they return Actions and the runtime executes them.
-- Deterministic gates must be pure Python with **no LLM calls** inside them.
-- Every blueprint must include, in order: `verify_files_exist` → `run_linter_gate` →
-  `run_tests_gate` → `escalation_gate`. Never skip one.
-- Do not disable escalation logic. If tests fail after 2 retries, always escalate.
-- Do not merge to `main` without all three validation tiers passing.
+On Tier 3 escalation: partial work stays in the devbox (not destroyed), `CreatePRObservation`
+is skipped, and `TaskRecord.escalation_reason` is set. Resume via `POST /commands/resume`.
+
+PR/delivery creation requires Tier 1 **and** Tier 2 passing. There is no override flag.
+
+Permission-denied actions (`rm -rf /`, unfingerprinted bash, etc.) escalate the same way —
+`run_agent_turn` in `blueprints/_common.py` short-circuits to tier-3 on `PermissionRequired` /
+`PermissionDenied` rather than letting the loop detector burn iterations.
 
 ---
 
-## 12. Where to start when asked to build something
+## 6. Repo layout (short)
 
-The first implementation slices with the clearest success criteria and smallest blast radius:
+```
+agent_hub/            agents (BaseAgent + 5 concrete + state.py + YAML micro-agents)
+orchestrator/         graph.py (custom StateGraph) + blueprints/ + escalation.py
+event_stream/         actions.py + actions_java.py + observations*.py + stream.py
+runtime/              Devbox ABC + LocalDevbox + SandboxManager + handlers_java + permissions
+validation/           tier1_static/tier2_tests (dispatchers) + sub_gates/ + project_type.py
+code_intelligence/    parser + java_parser + chunker + embedder + indexer (in-memory vector store)
+tools/
+  agent_skills/       file_ops / shell_ops / git_ops / search_ops / pom_parser / maven_ops
+  mcp_servers/        base (stub registry) + configs.yaml + real gitlab_mcp + azure_mcp
+memory/               short_term (LangGraph-state shape) + long_term stub
+llm/                  LLMClient ABC + AnthropicClient + StubLLMClient + config.py
+gateway/              FastAPI app + routes/ + task_runner + commands (/slash registry)
+observability/        tracer + token_counter + cost_calculator + jsonl_logger
+config/               llm.yaml + devbox.yaml + loader (global + project config)
+infra/devbox/         Dockerfile for the production sandbox (JDK + Maven + Trivy + Terraform)
+tests/                unit/ + integration/ + conftest.py fixtures + tests/fixtures/
+docs/API.md           authoritative API reference with curl + Python examples
+scripts/dev.sh        backend+portal dev launcher
+```
 
-1. **Scaffold the package skeleton** — create empty `__init__.py` files for `agent_hub/`,
-   `event_stream/`, `orchestrator/`, `runtime/`, `validation/`, `tools/`, `memory/`,
-   `code_intelligence/`, `observability/`, and `tests/`, plus a minimal `pyproject.toml` or
-   `requirements.txt`.
-2. **`event_stream/actions.py` + `observations.py`** — typed Pydantic models. No logic, just
-   schemas. This is the contract everything else depends on.
-3. **`agent_hub/base_agent.py`** — the `BaseAgent` abstract class and `AgentState` dataclass.
-4. **`event_stream/stream.py`** — the append-only log with an in-memory backend first.
-5. **`runtime/devbox.py` + `sandbox_manager.py`** — start with a local subprocess runtime;
-   Docker can come later behind the same interface.
-6. **`validation/tier1_static.py`** — a deterministic gate that shells out to one linter.
-   This is the simplest thing that proves the gate abstraction works.
-7. **A single end-to-end blueprint** — `orchestrator/blueprints/bug_fix.py` wired to a stub
-   coding agent that just echoes actions, so the LangGraph plumbing can be exercised without
-   real LLM calls.
+Every file is ≤400 lines per §8. When a module wants to grow past that, split it (see
+`runtime/handlers_java.py` as the pattern — parsers pulled out of `local_devbox.py`).
 
-Each of these is small enough to land in one change. Resist the urge to scaffold all of §3 at
-once — build the event-stream contract first and let everything else grow against it.
+---
+
+## 7. Known v1 limitations
+
+Documented in `README.md` and `docs/API.md` — these are the v2 seams:
+
+- `LocalDevbox` is subprocess-on-host. Not safe against malicious agent output. Build
+  `runtime/docker_devbox.py` against the `Devbox` ABC before any shared deployment.
+- PR creation returns `https://example.invalid/pull/<n>`. Real GitLab/GitHub MR creation is
+  stubbed — `tools/mcp_servers/gitlab_mcp.py` has the typed client skeleton.
+- Non-Python / non-Java code intelligence indexes nothing (tree-sitter is in the commented-out
+  v2 extras of `requirements.txt`).
+- Vector store is in-memory; embedder is hash-bucket unless `EMBEDDING_PROVIDER=anthropic|openai`.
+- MCP servers other than `gitlab_mcp` and `azure_mcp` return `NotImplementedObservation`.
+- No gateway auth. Add OAuth / API-key middleware before exposing beyond localhost.
+- Webhook intake (Slack / Jira / GitHub) deferred — v1 only has the REST API.
+- `BlueprintName` Literal in `gateway/models.py` is missing `pom_vuln_fix` even though the
+  orchestrator registers it. The API currently rejects that blueprint name.
+
+---
+
+## 8. Working rules for Claude Code in this repo
+
+**These are hard rules — enforced implicitly by the architecture:**
+
+1. **Agents never execute.** They return an `Action`; the runtime executes it. If you need a
+   coding agent to do something new, either extend the `Action`/`Observation` schemas and add a
+   handler on `Devbox`, or route it through an existing one. Never reach into the filesystem
+   from `agent.step()`.
+2. **Gates are pure Python.** No LLM calls inside a Tier 1 / Tier 2 sub-gate. If a gate needs
+   LLM judgment, the graph already has a fix_* node for that.
+3. **Every blueprint includes the full gate ladder.** `verify_files_exist` → Tier 1 → Tier 2 →
+   escalation. Retries are capped (1 / 2). Do not add a new blueprint that skips a gate.
+4. **Don't disable escalation.** If tests fail after 2 retries, the task goes to a human. There
+   is no override.
+5. **Keep files ≤400 lines.** When a file wants to grow, split into sub-modules (see
+   `runtime/handlers_java.py`, `validation/sub_gates/`). Agents and parsers are the usual targets.
+6. **No writes outside the devbox workspace.** `LocalDevbox._resolve` refuses path escapes.
+   Don't work around it.
+
+**Conventions worth matching:**
+
+- Types over dicts. Everything crossing the event-stream / runtime / gate boundaries is a
+  Pydantic model with `extra="forbid"`.
+- Parsers are total: they never raise on malformed input — they return a best-effort
+  observation with `exit_code=1` or `valid=False`. Blueprints escalate on parse failure instead
+  of crashing the runtime (see `runtime/handlers_java.py` comment).
+- Add a new dependency? Update `requirements.txt` in the same change. The `dev` extra in
+  `pyproject.toml` is for tooling only.
+- New blueprint? Register it in `orchestrator/__init__.py::BLUEPRINTS` **and** extend
+  `BlueprintName` Literal in `gateway/models.py` — otherwise the API can't dispatch it.
+- New Action/Observation? Put Java/Maven/IaC types in `*_java.py` modules; keep the generic
+  ones in `actions.py` / `observations.py`. Re-export from `event_stream/__init__.py`.
+- New devbox handler? Add the abstract method on `Devbox` returning
+  `NotImplementedObservation` by default; implement it on `LocalDevbox`. The dispatch lives in
+  `Devbox.execute()`.
+- Tests: stub-LLM integration tests should key on distinctive prompt substrings, ordered
+  specific-before-general (`tests/conftest.py::stub_llm` is the reference pattern).
+
+**Claude Code workflow specifics:**
+
+- If the user asks for a non-trivial feature, read §3 of this file and `docs/API.md` first —
+  both are load-bearing and describe contracts you shouldn't silently redefine.
+- For architectural questions, `Plan.md` (Stripe Minions notes) and
+  `reading_materials/OpenHandsRepo.md` are the canonical inspirations.
+- Run-the-gateway commands and pytest invocations are in §2 above. Don't invent new ones.

@@ -17,6 +17,14 @@ from event_stream.actions import (
     ReadFileAction,
     WriteFileAction,
 )
+from event_stream.actions_java import (
+    GitlabCiLintAction,
+    MavenAction,
+    OwaspDepCheckAction,
+    PomBumpAction,
+    TerraformAction,
+    TrivyScanAction,
+)
 from event_stream.observations import (
     BashObservation,
     CreatePRObservation,
@@ -26,6 +34,14 @@ from event_stream.observations import (
     LocalDeliveryObservation,
     NotImplementedObservation,
     Observation,
+)
+from event_stream.observations_java import (
+    GitlabCiLintObservation,
+    MavenObservation,
+    OwaspDepCheckObservation,
+    PomBumpObservation,
+    TerraformObservation,
+    TrivyObservation,
 )
 
 
@@ -69,6 +85,56 @@ class Devbox(ABC):
         return NotImplementedObservation(
             reason="IPython runtime is a v2 feature.",
             hint="Use BashAction('python -c ...') in v1.",
+        )
+
+    # ------------------------------------------------------------------ Java / target toolchain
+    #
+    # Subclasses override these with native implementations. The base returns
+    # NotImplementedObservation so a blueprint running on a bare Devbox still
+    # short-circuits cleanly to escalation instead of crashing.
+
+    def run_maven(self, action: MavenAction) -> MavenObservation | NotImplementedObservation:
+        return NotImplementedObservation(
+            reason=f"{type(self).__name__} does not implement run_maven.",
+            hint="Extend Devbox or use LocalDevbox.",
+        )
+
+    def run_trivy(self, action: TrivyScanAction) -> TrivyObservation | NotImplementedObservation:
+        return NotImplementedObservation(
+            reason=f"{type(self).__name__} does not implement run_trivy.",
+            hint="Extend Devbox or use LocalDevbox.",
+        )
+
+    def run_owasp_depcheck(
+        self, action: OwaspDepCheckAction
+    ) -> OwaspDepCheckObservation | NotImplementedObservation:
+        return NotImplementedObservation(
+            reason=f"{type(self).__name__} does not implement run_owasp_depcheck.",
+            hint="Extend Devbox or use LocalDevbox.",
+        )
+
+    def run_terraform(
+        self, action: TerraformAction
+    ) -> TerraformObservation | NotImplementedObservation | ErrorObservation:
+        return NotImplementedObservation(
+            reason=f"{type(self).__name__} does not implement run_terraform.",
+            hint="Extend Devbox or use LocalDevbox.",
+        )
+
+    def run_gitlab_ci_lint(
+        self, action: GitlabCiLintAction
+    ) -> GitlabCiLintObservation | NotImplementedObservation:
+        return NotImplementedObservation(
+            reason=f"{type(self).__name__} does not implement run_gitlab_ci_lint.",
+            hint="Extend Devbox or use LocalDevbox.",
+        )
+
+    def run_pom_bump(
+        self, action: PomBumpAction
+    ) -> PomBumpObservation | NotImplementedObservation | ErrorObservation:
+        return NotImplementedObservation(
+            reason=f"{type(self).__name__} does not implement run_pom_bump.",
+            hint="Extend Devbox or use LocalDevbox.",
         )
 
     # ------------------------------------------------------------------ generic
@@ -116,6 +182,18 @@ class Devbox(ABC):
                 return self.create_pr(action)
             if isinstance(action, LocalDeliveryAction):
                 return self.deliver_local(action)
+            if isinstance(action, MavenAction):
+                return self.run_maven(action)
+            if isinstance(action, TrivyScanAction):
+                return self.run_trivy(action)
+            if isinstance(action, OwaspDepCheckAction):
+                return self.run_owasp_depcheck(action)
+            if isinstance(action, TerraformAction):
+                return self.run_terraform(action)
+            if isinstance(action, GitlabCiLintAction):
+                return self.run_gitlab_ci_lint(action)
+            if isinstance(action, PomBumpAction):
+                return self.run_pom_bump(action)
             return NotImplementedObservation(
                 reason=f"Devbox does not handle {action.type_name}.",
                 hint="Extend Devbox.execute() if this action should be runtime-backed.",
